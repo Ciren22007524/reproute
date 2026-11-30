@@ -1,6 +1,12 @@
 # RepRoute
 
+[![CI](https://github.com/Ciren22007524/reproute/actions/workflows/ci.yml/badge.svg)](https://github.com/Ciren22007524/reproute/actions/workflows/ci.yml)
+
 個人健身課表 PWA：依廠區器材排課，器材被占用時自動重排或推薦替代動作。
+
+|                                            廠區器材清點                                             |                                          依廠區器材查動作                                           |                                              多日課表編輯                                               |
+| :-------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/inventory.png" width="240" alt="廠區器材清點：逐項記錄數量與最重重量" /> | <img src="docs/screenshots/exercises.png" width="240" alt="動作資料庫：依廠區器材篩選可做的動作" /> | <img src="docs/screenshots/plan-editor.png" width="240" alt="多日課表編輯：設定動作、組數與每組目標" /> |
 
 需求與規劃見 [docs/requirements.md](docs/requirements.md)，目前進度與下一步見 [docs/STATUS.md](docs/STATUS.md)，已做的決定見 [docs/decisions.md](docs/decisions.md)。
 
