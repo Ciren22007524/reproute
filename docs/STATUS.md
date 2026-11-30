@@ -22,6 +22,7 @@
 | `main` 分支保護 | 需要 PR、禁止 force push 與刪除、approvals 0                           |
 | PR 預覽建置     | PR #8 的 Workers Builds 失敗，原因尚未取得；舊紀錄懷疑預覽指令，未確認 |
 | 開發環境        | `.devcontainer/` 支援 GitHub Codespaces                                |
+| CI              | GitHub Actions（`.github/workflows/ci.yml`）：PR 與 `main` 跑全部檢查  |
 
 ## 已完成
 
