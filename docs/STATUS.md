@@ -8,9 +8,9 @@
 
 開始工作時加一列，合併前移除，避免 Claude Code 與 Codex 同時做同一件事（規則見 `AGENTS.md`「多個 AI 工具一起開發」）。
 
-| 分支                             | 工具  | 在做什麼                                                                        |
-| -------------------------------- | ----- | ------------------------------------------------------------------------------- |
-| feature-preserve-cloudflare-vars | Codex | PR #14：dry-run 通過；已由 Claude Code 合併最新 main 解決 STATUS 衝突，尚未合併 |
+| 分支         | 工具 | 在做什麼 |
+| ------------ | ---- | -------- |
+| （目前沒有） |      |          |
 
 ## 部署狀態
 
@@ -69,4 +69,4 @@ PR #8（舊版登入串接）已於 2026-11-30 關閉：它呼叫 auth-service �
 
 ## 部署變數保留（2026-11-04）
 
-`keep_vars: true` 搭配移除設定檔內的 `AUTH_*` 值，避免後續部署刪除後台一般變數或以舊值覆寫。同名設定不得再次寫入 `vars`。本機採 `.dev.vars`，缺少驗證值仍 fail closed。型別、lint、60 個測試、PWA build 與 Wrangler deploy dry-run 通過；未操作後台值、未遠端部署。Google Web Client Secret 不進前端，也不是目前瀏覽器 Drive 授權所需設定。
+已合併（PR #14，2026-11-30）：`keep_vars: true` 搭配移除設定檔內的 `AUTH_*` 值，避免後續部署刪除後台一般變數或以舊值覆寫。同名設定不得再次寫入 `vars`。本機採 `.dev.vars`，缺少驗證值仍 fail closed。型別、lint、60 個測試、PWA build 與 Wrangler deploy dry-run 通過；未操作後台值、未遠端部署。Google Web Client Secret 不進前端，也不是目前瀏覽器 Drive 授權所需設定。
