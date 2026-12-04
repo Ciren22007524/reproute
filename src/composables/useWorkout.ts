@@ -47,6 +47,10 @@ export function useWorkout() {
   );
   const gymOptions = computed(() => gyms.value.map((gym) => ({ label: gym.name, value: gym.id })));
   const summary = computed(() => (workout.value ? workoutSummary(workout.value) : null));
+  /** 開始時選的廠區器材；沒選或廠區已刪除時為 undefined。 */
+  const inventory = computed(
+    () => gyms.value.find((gym) => gym.id === workout.value?.gymId)?.inventory,
+  );
   watch(planId, () => {
     dayId.value = dayOptions.value[0]?.value ?? null;
   });
@@ -103,24 +107,33 @@ export function useWorkout() {
     workout.value = updateWorkoutSet(workout.value, setId, patch);
     if (!conflict.value) error.value = '';
   }
-  async function persist(finish = false) {
-    if (!workout.value || busy.value || conflict.value) return;
+  /** 儲存成功回傳 true；quiet 時由呼叫端自行通知。 */
+  async function persist(finish = false, quiet = false): Promise<boolean> {
+    if (!workout.value || busy.value || conflict.value) return false;
     error.value = workoutError(workout.value) ?? '';
-    if (error.value) return;
+    if (error.value) return false;
     busy.value = true;
     try {
       const saved = await saveWorkout(workout.value, workout.value.updatedAt, finish);
       accept(saved);
       if (finish) await router.push(`/history/${saved.id}`);
-      else $q.notify({ type: 'positive', message: '訓練進度已儲存' });
+      else if (!quiet) $q.notify({ type: 'positive', message: '訓練進度已儲存' });
+      return true;
     } catch (cause) {
       conflict.value = cause instanceof WorkoutConflictError;
       error.value = conflict.value
         ? '其他分頁已更新或結束此訓練。草稿保留，請確認需要的內容後重新載入。'
         : '儲存失敗，草稿保留，請確認儲存空間後重試。';
+      return false;
     } finally {
       busy.value = false;
     }
+  }
+  /** 換上整份新的訓練內容並儲存，供器材被占用時自動重排與替換使用。 */
+  async function apply(next: Workout): Promise<boolean> {
+    if (!workout.value || busy.value || conflict.value) return false;
+    workout.value = next;
+    return persist(false, true);
   }
   /** 完成本組時保存整份有效草稿；失敗時仍可用儲存進度重試。 */
   async function toggle(setId: string) {
@@ -217,6 +230,8 @@ export function useWorkout() {
     conflict,
     dirty,
     summary,
+    inventory,
+    apply,
     start,
     edit,
     toggle,
