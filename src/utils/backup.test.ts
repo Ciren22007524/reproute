@@ -42,6 +42,21 @@ describe('完整備份驗證', () => {
     const backup = fixture();
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
+  it('完整往返保留替代動作紀錄', () => {
+    const backup = fixture();
+    backup.workouts[0]!.exercises[0]!.replacedFrom = {
+      exerciseId: 'dumbbell-bench-press',
+      name: '啞鈴臥推',
+    };
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+  it('拒絕格式錯誤的替代動作紀錄', () => {
+    const backup = fixture();
+    (backup.workouts[0]!.exercises[0] as unknown as Record<string, unknown>).replacedFrom = {
+      exerciseId: '',
+    };
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow();
+  });
   it('接受空備份，明確排除未知欄位與認證資訊', () => {
     const backup = {
       format: 'reproute-backup',

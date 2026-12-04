@@ -114,6 +114,10 @@ function workoutExercise(value: unknown): WorkoutExercise {
     targetUnit: unit(raw.targetUnit),
     sets: array(raw.sets).map(workoutSet),
   };
+  if (raw.replacedFrom !== undefined) {
+    const from = record(raw.replacedFrom);
+    result.replacedFrom = { exerciseId: text(from.exerciseId), name: text(from.name) };
+  }
   if (!Number.isSafeInteger(result.target) || result.target <= 0 || !result.sets.length)
     throw new Error('Invalid exercise');
   return result;
