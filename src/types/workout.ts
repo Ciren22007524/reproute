@@ -28,6 +28,8 @@ export interface WorkoutExercise {
   targetUnit: 'reps' | 'seconds';
   /** 實際各組資料。 */
   sets: WorkoutSet[];
+  /** 器材被占用而換成替代動作時，記錄原本課表的動作。 */
+  replacedFrom?: { exerciseId: string; name: string };
 }
 
 /** 一次訓練；同裝置僅一筆 active，結束後唯讀。 */

@@ -81,6 +81,7 @@ push 前 typecheck、lint、format、test、build 都要通過。改到畫面時
 - props 用 `defineProps<{ … }>()`；v-model 用 `defineModel`；emits 用具名 tuple：`defineEmits<{ 'update:count': [count: number] }>()`
 - 畫面用 Quasar 元件（`q-btn`、`q-list`…），不自己刻一般 HTML 元件
 - 健身房現場單手操作：可點擊的元素至少 44px（`tap-target` class）；只有圖示的按鈕要有中文 `aria-label`
+- **操作要無腦**：一個按鈕直接完成，由 App 決定怎麼做，完成後用一行通知說明做了什麼；不加讓使用者勾選、挑選的對話框或設定開關，誤按用「復原」處理（見 `docs/decisions.md` 2026-12-04）
 
 **註解**
 

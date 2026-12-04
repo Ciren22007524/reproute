@@ -15,8 +15,10 @@
         :exercises="workout.exercises"
         :busy="busy || conflict"
         :readonly="false"
+        :reportable="reportable"
         @edit="edit"
         @toggle="toggle"
+        @occupied="report"
       />
       <div class="q-gutter-sm q-mb-lg">
         <q-btn
@@ -99,6 +101,7 @@
 import EmptyState from '@/components/common/EmptyState.vue';
 import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
+import { useEquipmentBusy } from '@/composables/useEquipmentBusy';
 import { useWorkout } from '@/composables/useWorkout';
 const {
   planId,
@@ -120,5 +123,8 @@ const {
   finish,
   discard,
   reload,
+  inventory,
+  apply,
 } = useWorkout();
+const { reportable, report } = useEquipmentBusy(workout, inventory, apply);
 </script>
