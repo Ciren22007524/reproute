@@ -1,7 +1,13 @@
-/** 完整備份檔案操作與預覽，不存取雲端或任何登入憑證。 */
-import { ref, shallowRef } from 'vue';
+/** 完整備份檔案操作與預覽，可選用 Google Drive 備份。 */
+import { onMounted, ref, shallowRef } from 'vue';
 import { exportFile, useQuasar } from 'quasar';
 import { BackupActiveWorkoutError, exportBackup, importBackup } from '@/db/backup';
+import {
+  authorizeDrive,
+  loadLatestDriveBackup,
+  prepareDriveAuthorization,
+  uploadDriveBackup,
+} from '@/utils/driveBackup';
 import { MAX_BACKUP_BYTES, parseBackup, type AppBackup } from '@/utils/backup';
 
 /** 提供下載、選檔預覽及新增副本還原。 */
@@ -11,6 +17,53 @@ export function useBackup() {
   const preview = shallowRef<AppBackup | null>(null);
   const busy = ref(false);
   const error = ref('');
+  const driveClientId = ref('');
+  const driveStatus = ref('正在檢查 Google Drive 設定…');
+
+  async function prepareDrive() {
+    try {
+      const response = await fetch('/api/drive-config');
+      if (!response.ok) throw new Error('Drive config unavailable');
+      const config = (await response.json()) as { clientId?: string | null };
+      if (!config.clientId) {
+        driveStatus.value = 'Google Drive 尚未設定。';
+        return;
+      }
+      await prepareDriveAuthorization();
+      driveClientId.value = config.clientId;
+      driveStatus.value = '';
+    } catch {
+      driveStatus.value = '目前無法連接 Google Drive。';
+    }
+  }
+  onMounted(prepareDrive);
+
+  async function drive(mode: 'upload' | 'restore') {
+    if (!driveClientId.value || busy.value) return;
+    busy.value = true;
+    error.value = '';
+    if (mode === 'restore') {
+      file.value = null;
+      preview.value = null;
+    }
+    try {
+      const token = await authorizeDrive(driveClientId.value);
+      if (mode === 'upload') {
+        const json = JSON.stringify(await exportBackup());
+        parseBackup(json);
+        await uploadDriveBackup(token, json);
+        $q.notify({ type: 'positive', message: '完整備份已存到 Google Drive' });
+      } else {
+        const json = await loadLatestDriveBackup(token);
+        if (json === null) error.value = 'Google Drive 中沒有 RepRoute 備份。';
+        else preview.value = parseBackup(json);
+      }
+    } catch {
+      error.value = 'Google Drive 操作未完成，請確認網路、授權與備份格式後重試。';
+    } finally {
+      busy.value = false;
+    }
+  }
   async function download() {
     if (busy.value) return;
     busy.value = true;
@@ -66,5 +119,16 @@ export function useBackup() {
       busy.value = false;
     }
   }
-  return { file, preview, busy, error, download, selectFile, restore };
+  return {
+    file,
+    preview,
+    busy,
+    error,
+    download,
+    selectFile,
+    restore,
+    driveClientId,
+    driveStatus,
+    drive,
+  };
 }
