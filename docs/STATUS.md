@@ -18,6 +18,7 @@
 | feature-adjust-workout-sets     | Codex | 訓練中新增組數並移除空白組                               |
 | feature-plan-rotation           | Codex | 依完成紀錄預選多日課表下一堂                             |
 | feature-manage-custom-exercises | Codex | 編輯、封存與恢復自訂動作                                 |
+| feature-personal-records        | Codex | 在訓練詳情顯示個人紀錄                                   |
 | feature-quick-workouts          | Codex | 臨時開練、追加動作與轉存單堂課表                         |
 | feature-cross-gym-workouts      | Codex | 跨廠區開練前器材預覽與替換                               |
 
