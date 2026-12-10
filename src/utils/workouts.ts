@@ -2,8 +2,8 @@
 import { exerciseById } from '../data/exercises';
 import type { Exercise } from '../types/exercise';
 import type { Gym } from '../types/domain';
-import type { TrainingPlan } from '../types/plan';
-import type { Workout, WorkoutSet } from '../types/workout';
+import type { PlanExercise, TrainingPlan } from '../types/plan';
+import type { Workout, WorkoutExercise, WorkoutSet } from '../types/workout';
 import type { GymAdjustment } from './gymAdjustments';
 import { planError } from './plans';
 
@@ -42,23 +42,33 @@ export function newWorkout(
     exercises: day.exercises.map((item) => {
       const original = catalog.get(item.exerciseId)!;
       const replacement = replacements.get(item.id);
-      return {
-        id: crypto.randomUUID(),
-        exerciseId: replacement?.id ?? original.id,
-        name: replacement?.name ?? original.name,
-        ...(replacement && { replacedFrom: { exerciseId: original.id, name: original.name } }),
-        target: item.target,
-        targetUnit: item.targetUnit,
-        sets: Array.from({ length: item.sets }, () => ({
-          id: crypto.randomUUID(),
-          weightKg: null,
-          actual: null,
-          effortKind: 'rir',
-          effort: null,
-          completed: false,
-        })),
-      };
+      const row = newWorkoutExercise(item, replacement ?? original);
+      return replacement
+        ? { ...row, replacedFrom: { exerciseId: original.id, name: original.name } }
+        : row;
     }),
+  };
+}
+
+/** 把課表目標或臨時動作轉為獨立的訓練列。 */
+export function newWorkoutExercise(
+  item: PlanExercise,
+  exercise: Pick<Exercise, 'id' | 'name'>,
+): WorkoutExercise {
+  return {
+    id: crypto.randomUUID(),
+    exerciseId: exercise.id,
+    name: exercise.name,
+    target: item.target,
+    targetUnit: item.targetUnit,
+    sets: Array.from({ length: item.sets }, () => ({
+      id: crypto.randomUUID(),
+      weightKg: null,
+      actual: null,
+      effortKind: 'rir',
+      effort: null,
+      completed: false,
+    })),
   };
 }
 
