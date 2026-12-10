@@ -5,6 +5,8 @@ import type { Workout, WorkoutExercise, WorkoutSet } from '../types/workout';
 export interface TrainingPoint {
   /** 訓練開始時間。 */
   date: number;
+  /** 廠區識別，用於避免比較不同器材的負重。 */
+  gymId: string | null;
   /** 實際負重。 */
   weight: number;
   /** 實際次數。 */
@@ -26,6 +28,7 @@ export function trainingTrend(history: readonly Workout[], exerciseId: string): 
         .flatMap((row) => row.sets.filter(loadedSet))
         .map((set) => ({
           date: workout.startedAt,
+          gymId: workout.gymId,
           weight: set.weightKg,
           reps: set.actual,
           estimate: set.actual <= 12 ? set.weightKg * (1 + set.actual / 30) : null,
@@ -36,26 +39,68 @@ export function trainingTrend(history: readonly Workout[], exerciseId: string): 
     .sort((a, b) => b.date - a.date);
 }
 
-/** 用最近一次同動作負重組估算，目標保留約兩次餘力，單次增幅限制為 5%。 */
-export function weightSuggestion(row: WorkoutExercise, history: readonly Workout[]): string {
+function reserve(set: WorkoutSet): number | null {
+  if (set.effort === null) return null;
+  return set.effortKind === 'rir' ? set.effort : 10 - set.effort;
+}
+
+function readyForIncrease(row: WorkoutExercise, target: number, weight: number): boolean {
+  return row.sets.every(
+    (set) =>
+      loadedSet(set) && set.weightKg === weight && set.actual >= target && (reserve(set) ?? 0) >= 2,
+  );
+}
+
+/** 以兩堂同重量、全組達標且有餘力作為加重條件。 */
+export function weightSuggestion(
+  row: WorkoutExercise,
+  history: readonly Workout[],
+  gymId: string | null,
+): string {
   if (row.targetUnit !== 'reps' || row.sets[0]?.completed) return '';
-  for (const workout of history) {
-    const previous = workout.exercises.find(
-      (item) =>
-        item.exerciseId === row.exerciseId &&
-        item.targetUnit === 'reps' &&
-        item.sets.some(loadedSet),
-    );
-    const set = previous?.sets.find(loadedSet);
-    if (!set) continue;
-    const last = `上次 ${set.weightKg} kg × ${set.actual} 次`;
-    if (set.actual > 12 || row.target > 12) return last;
-    const reserve =
-      set.effort === null ? 0 : set.effortKind === 'rir' ? set.effort : 10 - set.effort;
-    const estimate = set.weightKg * (1 + (set.actual + Math.min(4, Math.max(0, reserve))) / 30);
-    const rawWeight = Math.min(set.weightKg * 1.05, estimate / (1 + (row.target + 2) / 30));
-    const suggested = Math.floor(rawWeight * 10 + 1e-9) / 10;
-    return suggested > 0 ? `${last}・建議約 ${suggested} kg，依器材調整` : last;
+  const [latest, previous] = history
+    .filter((workout) => workout.gymId === gymId)
+    .map((workout) =>
+      workout.exercises.find(
+        (item) =>
+          item.exerciseId === row.exerciseId &&
+          item.targetUnit === 'reps' &&
+          item.sets.some(loadedSet),
+      ),
+    )
+    .filter((item) => item !== undefined);
+
+  const set = latest?.sets.find(loadedSet);
+  if (!set || !latest) return '';
+  const last = `上次 ${set.weightKg} kg × ${set.actual} 次`;
+  if (set.actual > 12 || row.target > 12) return last;
+
+  if (
+    previous &&
+    readyForIncrease(latest, row.target, set.weightKg) &&
+    readyForIncrease(previous, row.target, set.weightKg)
+  ) {
+    const increased = Math.floor(set.weightKg * 1.025 * 10 + 1e-9) / 10;
+    if (increased > set.weightKg)
+      return `${last}・建議加至約 ${increased} kg（近兩堂全組達標，仍有至少 2 次餘力）`;
   }
-  return '';
+  const estimate =
+    set.weightKg * (1 + (set.actual + Math.min(4, Math.max(0, reserve(set) ?? 0))) / 30);
+  const rawWeight = Math.min(set.weightKg, estimate / (1 + (row.target + 2) / 30));
+  const suggested = Math.floor(rawWeight * 10 + 1e-9) / 10;
+  if (suggested > 0 && suggested < set.weightKg)
+    return `${last}・建議約 ${suggested} kg，依目標次數與約 2 次餘力調整`;
+  return `${last}・建議維持重量，依器材調整`;
+}
+
+/** 以最近同廠區的四堂比較，最近三堂都未超過起始表現才顯示停滯提示。 */
+export function hasTrainingPlateau(points: readonly TrainingPoint[]): boolean {
+  const latest = points[0];
+  if (!latest) return false;
+  const recent = points.filter((point) => point.gymId === latest.gymId).slice(0, 4);
+  const baseline = recent[3]?.estimate;
+  if (baseline === undefined || baseline === null) return false;
+  return recent
+    .slice(0, 3)
+    .every((point) => point.estimate !== null && point.estimate <= baseline + 0.1);
 }

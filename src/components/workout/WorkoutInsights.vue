@@ -10,6 +10,9 @@
       outlined
       class="q-mb-sm"
     />
+    <q-banner v-if="plateau" class="q-mb-sm bg-amber-1 text-dark">
+      最近三堂可比較的訓練，估算 1RM 未高於之前一堂。可先檢查休息、組數與動作品質。
+    </q-banner>
     <q-list v-if="trend.length" separator>
       <q-item v-for="(point, index) in trend" :key="index">
         <q-item-section>
@@ -59,7 +62,7 @@
 import { computed, ref } from 'vue';
 import type { Workout } from '@/types/workout';
 import { gymTraffic } from '@/utils/gymTraffic';
-import { trainingTrend } from '@/utils/trainingInsights';
+import { hasTrainingPlateau, trainingTrend } from '@/utils/trainingInsights';
 const props = defineProps<{
   /** 已完成的本機訓練。 */
   workouts: readonly Workout[];
@@ -90,9 +93,11 @@ const gymOptions = computed(() =>
     ([value, label]) => ({ label, value }),
   ),
 );
-const trend = computed(() =>
-  exerciseId.value ? trainingTrend(props.workouts, exerciseId.value).slice(0, 20) : [],
+const points = computed(() =>
+  exerciseId.value ? trainingTrend(props.workouts, exerciseId.value) : [],
 );
+const trend = computed(() => points.value.slice(0, 20));
+const plateau = computed(() => hasTrainingPlateau(points.value));
 const maxEstimate = computed(() => Math.max(1, ...trend.value.map((point) => point.estimate ?? 0)));
 const traffic = computed(() => (gymId.value ? gymTraffic(props.workouts, gymId.value) : []));
 const quieter = computed(() => {
