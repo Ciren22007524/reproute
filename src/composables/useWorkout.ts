@@ -51,7 +51,7 @@ export function useWorkout() {
         return [
           row.id,
           loaded
-            ? weightSuggestion(row, history.value) ||
+            ? weightSuggestion(row, history.value, workout.value?.gymId ?? null) ||
               (row.targetUnit === 'reps' && !row.sets[0]?.completed ? '可先用輕重量試做一組' : '')
             : '',
         ];

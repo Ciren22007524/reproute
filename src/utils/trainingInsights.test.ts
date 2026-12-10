@@ -6,7 +6,7 @@ import { buildAutoPlan } from './autoPlan';
 import { canPerform } from './exercises';
 import { gymTraffic } from './gymTraffic';
 import { newPlan, newPlanExercise, planError } from './plans';
-import { trainingTrend, weightSuggestion } from './trainingInsights';
+import { hasTrainingPlateau, trainingTrend, weightSuggestion } from './trainingInsights';
 import { newWorkout } from './workouts';
 
 const gym: Gym = {
@@ -29,9 +29,45 @@ describe('本機訓練工具', () => {
     const prior = fixture();
     const row = prior.exercises[0]!;
     Object.assign(row.sets[0]!, { completed: true, actual: 10, weightKg: 20, effort: 4 });
-    expect(weightSuggestion(fixture().exercises[0]!, [prior])).toContain('建議約 20.9 kg');
-    expect(weightSuggestion({ ...row, exerciseId: 'push-up' }, [prior])).toBe('');
+    expect(weightSuggestion(fixture().exercises[0]!, [prior], gym.id)).toContain('建議維持重量');
+    expect(weightSuggestion({ ...row, exerciseId: 'push-up' }, [prior], gym.id)).toBe('');
     expect(trainingTrend([prior], row.exerciseId)[0]).toMatchObject({ weight: 20, reps: 10 });
+  });
+
+  it('同廠區最近兩堂全組達標且有餘力才建議加重', () => {
+    const sessions = [fixture(), fixture()];
+    for (const session of sessions) {
+      for (const set of session.exercises[0]!.sets) {
+        Object.assign(set, {
+          completed: true,
+          actual: 10,
+          weightKg: 20,
+          effortKind: 'rpe',
+          effort: 8,
+        });
+      }
+    }
+    const row = fixture().exercises[0]!;
+    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議加至約 20.5 kg');
+    expect(weightSuggestion(row, sessions, 'other')).toBe('');
+    sessions[1]!.exercises[0]!.sets[1]!.completed = false;
+    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議維持重量');
+    sessions[0]!.exercises[0]!.sets[0]!.actual = 7;
+    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議約 18.5 kg');
+  });
+
+  it('停滯提示須有同廠區的基準及三堂可比較的紀錄', () => {
+    const points = [4, 3, 2, 1].map((date) => ({
+      date,
+      gymId: gym.id,
+      weight: 20,
+      reps: 10,
+      estimate: 26.7,
+    }));
+    expect(hasTrainingPlateau(points)).toBe(true);
+    expect(hasTrainingPlateau(points.slice(0, 3))).toBe(false);
+    expect(hasTrainingPlateau([{ ...points[0]!, gymId: 'other' }, ...points])).toBe(false);
+    expect(hasTrainingPlateau([{ ...points[0]!, estimate: 27 }, ...points.slice(1)])).toBe(false);
   });
 
   it('占用回報同一堂同一時段只計一次，舊歷史不當成空閒樣本', () => {
