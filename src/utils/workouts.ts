@@ -4,6 +4,7 @@ import type { Exercise } from '../types/exercise';
 import type { Gym } from '../types/domain';
 import type { TrainingPlan } from '../types/plan';
 import type { Workout, WorkoutSet } from '../types/workout';
+import type { GymAdjustment } from './gymAdjustments';
 import { planError } from './plans';
 
 /** 開始時限制單堂總組數，避免異常課表耗盡瀏覽器資源。 */
@@ -15,6 +16,7 @@ export function newWorkout(
   dayId: string,
   gym: Gym | null,
   catalog: ReadonlyMap<string, Exercise> = exerciseById,
+  adjustments: readonly GymAdjustment[] = [],
 ): Workout {
   const error = planError(plan, catalog);
   if (error) throw new Error(error);
@@ -23,6 +25,7 @@ export function newWorkout(
   if (day.exercises.reduce((sum, item) => sum + item.sets, 0) > MAX_WORKOUT_SETS)
     throw new Error('每堂最多 500 組，請先調整課表。');
   const now = Date.now();
+  const replacements = new Map(adjustments.map((item) => [item.rowId, item.replacement]));
   return {
     id: crypto.randomUUID(),
     planId: plan.id,
@@ -36,21 +39,26 @@ export function newWorkout(
     startedAt: now,
     updatedAt: now,
     endedAt: null,
-    exercises: day.exercises.map((item) => ({
-      id: crypto.randomUUID(),
-      exerciseId: item.exerciseId,
-      name: catalog.get(item.exerciseId)!.name,
-      target: item.target,
-      targetUnit: item.targetUnit,
-      sets: Array.from({ length: item.sets }, () => ({
+    exercises: day.exercises.map((item) => {
+      const original = catalog.get(item.exerciseId)!;
+      const replacement = replacements.get(item.id);
+      return {
         id: crypto.randomUUID(),
-        weightKg: null,
-        actual: null,
-        effortKind: 'rir',
-        effort: null,
-        completed: false,
-      })),
-    })),
+        exerciseId: replacement?.id ?? original.id,
+        name: replacement?.name ?? original.name,
+        ...(replacement && { replacedFrom: { exerciseId: original.id, name: original.name } }),
+        target: item.target,
+        targetUnit: item.targetUnit,
+        sets: Array.from({ length: item.sets }, () => ({
+          id: crypto.randomUUID(),
+          weightKg: null,
+          actual: null,
+          effortKind: 'rir',
+          effort: null,
+          completed: false,
+        })),
+      };
+    }),
   };
 }
 

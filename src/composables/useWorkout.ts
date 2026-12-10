@@ -12,12 +12,14 @@ import {
   saveWorkout,
   startWorkout,
   WorkoutConflictError,
+  WorkoutPreviewConflictError,
 } from '@/db/workouts';
 import type { Gym } from '@/types/domain';
 import type { TrainingPlan } from '@/types/plan';
 import type { Workout, WorkoutSet } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
+import { gymAdjustments } from '@/utils/gymAdjustments';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
 import { updateWorkoutSet, workoutError, workoutSummary } from '@/utils/workouts';
@@ -67,11 +69,25 @@ export function useWorkout() {
       value: item.id,
     })),
   );
+  const selectedPlan = computed(() => plans.value.find((item) => item.id === planId.value));
+  const selectedDay = computed(() =>
+    selectedPlan.value?.days.find((item) => item.id === dayId.value),
+  );
+  const selectedGym = computed(() => gyms.value.find((item) => item.id === gymId.value));
   const dayOptions = computed(
-    () =>
-      plans.value
-        .find((item) => item.id === planId.value)
-        ?.days.map((day) => ({ label: day.name, value: day.id })) ?? [],
+    () => selectedPlan.value?.days.map((day) => ({ label: day.name, value: day.id })) ?? [],
+  );
+  const adjustments = computed(() =>
+    selectedDay.value && selectedGym.value
+      ? gymAdjustments(selectedDay.value, catalogById.value, selectedGym.value.inventory)
+      : [],
+  );
+  const startLabel = computed(() =>
+    adjustments.value.some((item) => item.replacement)
+      ? '套用替換並開始'
+      : adjustments.value.length
+        ? '保留原動作並開始'
+        : '開始訓練',
   );
   const gymOptions = computed(() => gyms.value.map((gym) => ({ label: gym.name, value: gym.id })));
   const summary = computed(() => (workout.value ? workoutSummary(workout.value) : null));
@@ -112,15 +128,30 @@ export function useWorkout() {
   }
   onMounted(load);
   async function start() {
-    if (!planId.value || !dayId.value || busy.value) return;
+    const plan = selectedPlan.value;
+    const day = selectedDay.value;
+    const gym = selectedGym.value;
+    if (!plan || !day || busy.value || (gymId.value && !gym)) return;
     busy.value = true;
     error.value = '';
     try {
-      accept(await startWorkout(planId.value, dayId.value, gymId.value));
+      accept(
+        await startWorkout(plan.id, day.id, gym?.id ?? null, {
+          planVersion: plan.updatedAt,
+          gymVersion: gym?.updatedAt ?? null,
+          adjustments: adjustments.value,
+        }),
+      );
     } catch (cause) {
       if (cause instanceof ActiveWorkoutError) {
         await load();
         $q.notify({ message: '已有進行中的訓練，已為你載入', type: 'info' });
+      } else if (cause instanceof WorkoutPreviewConflictError) {
+        await load();
+        if (!selectedPlan.value) planId.value = null;
+        if (!selectedDay.value) dayId.value = dayOptions.value[0]?.value ?? null;
+        if (!selectedGym.value) gymId.value = null;
+        error.value = '課表或廠區已有更新，請重新確認器材預覽。';
       } else error.value = '無法開始訓練，請重新載入並確認課表每堂不超過 500 組。';
     } finally {
       busy.value = false;
@@ -256,6 +287,8 @@ export function useWorkout() {
     planOptions,
     dayOptions,
     gymOptions,
+    adjustments,
+    startLabel,
     workout,
     loading,
     busy,

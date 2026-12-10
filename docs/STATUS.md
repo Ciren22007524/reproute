@@ -13,6 +13,7 @@
 | feature-substitute-ranking | Codex | 加權相似度與本機替換紀錄排序（PR #20）                   |
 | feature-training-tools     | Codex | 重量建議、休息計時、自動排課、趨勢、Drive 備份、占用時段 |
 | feature-custom-exercises   | Codex | 自訂動作、器材組合、課表與備份                           |
+| feature-cross-gym-workouts | Codex | 跨廠區開練前器材預覽與替換                               |
 
 ## 部署狀態
 
