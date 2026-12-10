@@ -4,6 +4,7 @@ import { useQuasar } from 'quasar';
 import { exerciseById, exercises } from '@/data/exercises';
 import type { GymInventory } from '@/types/domain';
 import type { Workout } from '@/types/workout';
+import { MAX_WORKOUT_SETS } from '@/utils/workouts';
 import { handleBusy, isFinished, needsEquipment } from '@/utils/equipmentBusy';
 
 /**
@@ -32,35 +33,44 @@ export function useEquipmentBusy(
    * 換回處理前的動作順序與內容；保留其他欄位，讓儲存時的版本檢查使用最新值。
    * 之後又改過紀錄就不復原，避免蓋掉新填的組。
    */
-  async function undo(before: Workout['exercises'], after: Workout['exercises']) {
-    if (!workout.value) return;
-    if (JSON.stringify(workout.value.exercises) !== JSON.stringify(after)) {
+  async function undo(before: Workout, after: Workout) {
+    if (!workout.value || workout.value.id !== before.id) return;
+    if (
+      JSON.stringify(workout.value.exercises) !== JSON.stringify(after.exercises) ||
+      JSON.stringify(workout.value.busyReports) !== JSON.stringify(after.busyReports)
+    ) {
       $q.notify({ message: '紀錄已經改過，無法復原', type: 'warning' });
       return;
     }
-    if (await apply({ ...workout.value, exercises: before }))
+    if (
+      await apply({
+        ...workout.value,
+        exercises: before.exercises,
+        busyReports: before.busyReports ?? [],
+      })
+    )
       $q.notify({ message: '已復原', type: 'info' });
   }
 
   async function report(rowId: string) {
     const current = workout.value;
     const row = current?.exercises.find((item) => item.id === rowId);
-    if (!current || !row) return;
+    if (!current || !row || !reportable.value.includes(rowId)) return;
     const result = handleBusy(current, rowId, exerciseById, exercises, inventory.value);
-    if (result.action === 'none') {
-      $q.notify({ message: '沒有可以替代的動作，等器材空出後再做', type: 'warning' });
-      return;
-    }
-    if (!(await apply(result.workout))) return;
-    const before = current.exercises;
-    const after = result.workout.exercises;
+    const after = {
+      ...result.workout,
+      busyReports: [...(current.busyReports ?? []), Date.now()].slice(-MAX_WORKOUT_SETS),
+    };
+    if (!(await apply(after))) return;
     $q.notify({
       type: 'info',
       message:
-        result.action === 'postponed'
-          ? `${row.name}往後排，先做${result.next.name}`
-          : `${row.name}換成${result.substitute.name}`,
-      actions: [{ label: '復原', color: 'white', handler: () => void undo(before, after) }],
+        result.action === 'none'
+          ? '沒有可以替代的動作，等器材空出後再做'
+          : result.action === 'postponed'
+            ? `${row.name}往後排，先做${result.next.name}`
+            : `${row.name}換成${result.substitute.name}`,
+      actions: [{ label: '復原', color: 'white', handler: () => void undo(current, after) }],
     });
   }
 

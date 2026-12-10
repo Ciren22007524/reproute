@@ -139,6 +139,11 @@ function workout(value: unknown): Workout {
     endedAt: raw.endedAt === null ? null : time(raw.endedAt),
     exercises: array(raw.exercises).map(workoutExercise),
   };
+  if (raw.busyReports !== undefined) {
+    const reports = array(raw.busyReports).map(time);
+    if (reports.length > MAX_WORKOUT_SETS) throw new Error('Too many busy reports');
+    result.busyReports = reports;
+  }
   if (!result.exercises.length || result.updatedAt < result.startedAt || workoutError(result))
     throw new Error('Invalid workout');
   const summary = workoutSummary(result);
