@@ -61,14 +61,62 @@ export function newWorkoutExercise(
     name: exercise.name,
     target: item.target,
     targetUnit: item.targetUnit,
-    sets: Array.from({ length: item.sets }, () => ({
-      id: crypto.randomUUID(),
-      weightKg: null,
-      actual: null,
-      effortKind: 'rir',
-      effort: null,
-      completed: false,
-    })),
+    sets: Array.from({ length: item.sets }, emptyWorkoutSet),
+  };
+}
+
+function emptyWorkoutSet(): WorkoutSet {
+  return {
+    id: crypto.randomUUID(),
+    weightKg: null,
+    actual: null,
+    effortKind: 'rir',
+    effort: null,
+    completed: false,
+  };
+}
+
+/** 只允許刪除整組尚未填值，且刪除後仍有其他組的紀錄。 */
+export function canRemoveWorkoutSet(exercise: WorkoutExercise, set: WorkoutSet): boolean {
+  return (
+    exercise.sets.length > 1 &&
+    !set.completed &&
+    set.weightKg === null &&
+    set.actual === null &&
+    set.effort === null
+  );
+}
+
+/** 在既有動作最後新增一個空白組。 */
+export function addWorkoutSet(workout: Workout, rowId: string): Workout {
+  if (workout.status !== 'active' || workoutSummary(workout).total >= MAX_WORKOUT_SETS)
+    return workout;
+  return changeWorkoutSets(workout, rowId, (row) => [...row.sets, emptyWorkoutSet()]);
+}
+
+/** 刪除一個確定仍可移除的組，避免動到已輸入的訓練資料。 */
+export function removeWorkoutSet(workout: Workout, rowId: string, setId: string): Workout {
+  if (workout.status !== 'active') return workout;
+  return changeWorkoutSets(workout, rowId, (row) => {
+    const set = row.sets.find((item) => item.id === setId);
+    return set && canRemoveWorkoutSet(row, set)
+      ? row.sets.filter((item) => item.id !== setId)
+      : row.sets;
+  });
+}
+
+function changeWorkoutSets(
+  workout: Workout,
+  rowId: string,
+  update: (row: WorkoutExercise) => WorkoutSet[],
+): Workout {
+  const row = workout.exercises.find((item) => item.id === rowId);
+  if (!row) return workout;
+  const sets = update(row);
+  if (sets === row.sets) return workout;
+  return {
+    ...workout,
+    exercises: workout.exercises.map((item) => (item === row ? { ...item, sets } : item)),
   };
 }
 

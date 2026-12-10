@@ -2,8 +2,20 @@
 <template>
   <q-card flat bordered class="q-mb-sm">
     <q-card-section>
-      <div class="text-subtitle2 q-mb-sm">
-        第 {{ index + 1 }} 組{{ set.completed ? '・已完成' : '' }}
+      <div class="row items-center justify-between q-mb-sm">
+        <span class="text-subtitle2"
+          >第 {{ index + 1 }} 組{{ set.completed ? '・已完成' : '' }}</span
+        >
+        <q-btn
+          v-if="!readonly && canRemove"
+          flat
+          round
+          icon="remove_circle_outline"
+          class="tap-target"
+          :aria-label="`移除第 ${index + 1} 組`"
+          :disable="busy"
+          @click="emit('remove')"
+        />
       </div>
       <div class="row q-col-gutter-sm">
         <q-input
@@ -87,6 +99,8 @@ defineProps<{
   readonly: boolean;
   /** 同動作有可帶入的已完成組。 */
   canRepeat?: boolean;
+  /** 此組仍空白且移除後至少有一組。 */
+  canRemove?: boolean;
 }>();
 const emit = defineEmits<{
   /** 修改一個欄位。 */
@@ -95,6 +109,8 @@ const emit = defineEmits<{
   toggle: [];
   /** 帶入前一個已完成組的數值。 */
   repeat: [];
+  /** 移除此空白組。 */
+  remove: [];
 }>();
 const efforts = [
   { label: 'RIR', value: 'rir' },
