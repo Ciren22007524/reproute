@@ -83,12 +83,12 @@
   </q-card>
 </template>
 <script setup lang="ts">
-import { computed } from 'vue';
-import { exerciseById } from '@/data/exercises';
 import type { PlanExercise } from '@/types/plan';
 const props = defineProps<{
   /** 此列資料。 */
   item: PlanExercise;
+  /** 動作名稱。 */
+  name: string;
   /** 在訓練日內的順序。 */
   index: number;
   /** 是否最後一列。 */
@@ -106,7 +106,6 @@ const emit = defineEmits<{
   /** 拖曳列到此列位置。 */
   drop: [fromId: string];
 }>();
-const name = computed(() => exerciseById.get(props.item.exerciseId)?.name ?? '未知動作');
 const units = [
   { label: '次', value: 'reps' },
   { label: '秒', value: 'seconds' },

@@ -43,6 +43,7 @@
         v-for="(item, index) in day.exercises"
         :key="item.id"
         :item="item"
+        :name="catalog.find((exercise) => exercise.id === item.exerciseId)?.name ?? '未知動作'"
         :index="index"
         :last="index === day.exercises.length - 1"
         :busy="busy"
@@ -77,12 +78,14 @@
 </template>
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import { exercises } from '@/data/exercises';
+import type { Exercise } from '@/types/exercise';
 import type { PlanDay } from '@/types/plan';
 import PlanExerciseRow from './PlanExerciseRow.vue';
 const props = defineProps<{
   /** 此訓練日與動作。 */
   day: PlanDay;
+  /** 所有可加入課表的動作。 */
+  catalog: Exercise[];
   /** 多日模式才顯示訓練日管理。 */
   multi: boolean;
   /** 是否第一天。 */
@@ -115,7 +118,7 @@ const emit = defineEmits<{
   'move-exercise': [fromId: string, toId: string];
 }>();
 const selected = ref<string | null>(null);
-const allOptions = exercises.map((item) => ({
+const allOptions = props.catalog.map((item) => ({
   label: item.name,
   value: item.id,
   search: `${item.name} ${item.nameEn}`.toLowerCase(),

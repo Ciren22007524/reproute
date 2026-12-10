@@ -1,4 +1,7 @@
 /** 完整備份格式與不可信 JSON 驗證；不包含登入、cookie 或雲端憑證。 */
+import { exerciseById } from '../data/exercises';
+import type { Exercise } from '../types/exercise';
+import { parseCustomExercise } from './customExercises';
 import type { Gym } from '../types/domain';
 import type { PlanDay, PlanExercise, TrainingPlan } from '../types/plan';
 import type { Workout, WorkoutExercise, WorkoutSet } from '../types/workout';
@@ -22,6 +25,8 @@ export interface AppBackup {
   plans: TrainingPlan[];
   /** 進行中與已完成訓練。 */
   workouts: Workout[];
+  /** 新版備份包含自訂動作；舊版可省略。 */
+  customExercises?: Exercise[];
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -77,7 +82,7 @@ function planDay(value: unknown): PlanDay {
     exercises: array(raw.exercises).map(planExercise),
   };
 }
-function plan(value: unknown): TrainingPlan {
+function plan(value: unknown, catalog: ReadonlyMap<string, Exercise>): TrainingPlan {
   const raw = record(value);
   if (raw.mode !== 'single' && raw.mode !== 'multi') throw new Error('Invalid mode');
   const result: TrainingPlan = {
@@ -88,7 +93,8 @@ function plan(value: unknown): TrainingPlan {
     updatedAt: time(raw.updatedAt),
     days: array(raw.days).map(planDay),
   };
-  if (result.updatedAt < result.createdAt || planError(result)) throw new Error('Invalid plan');
+  if (result.updatedAt < result.createdAt || planError(result, catalog))
+    throw new Error('Invalid plan');
   return result;
 }
 function workoutSet(value: unknown): WorkoutSet {
@@ -167,14 +173,24 @@ export function parseBackup(json: string): AppBackup {
     throw new Error('Backup too large');
   const raw = record(JSON.parse(json));
   if (raw.format !== 'reproute-backup' || raw.version !== 1) throw new Error('Unknown format');
+  const customExercises =
+    raw.customExercises === undefined
+      ? undefined
+      : array(raw.customExercises).map(parseCustomExercise);
+  const catalog = new Map(exerciseById);
+  for (const item of customExercises ?? []) {
+    if (catalog.has(item.id)) throw new Error('Duplicate exercise ID');
+    catalog.set(item.id, item);
+  }
   const result: AppBackup = {
     format: 'reproute-backup',
     version: 1,
     exportedAt: time(raw.exportedAt),
     gyms: array(raw.gyms).map((item) => parseGymJson(JSON.stringify(item))),
-    plans: array(raw.plans).map(plan),
+    plans: array(raw.plans).map((item) => plan(item, catalog)),
     workouts: array(raw.workouts).map(workout),
   };
+  if (customExercises !== undefined) result.customExercises = customExercises;
   for (const items of [result.gyms, result.plans, result.workouts])
     unique(items.map((item) => item.id));
   if (result.workouts.filter((item) => item.status === 'active').length > 1)
@@ -186,6 +202,10 @@ export function parseBackup(json: string): AppBackup {
 export function backupCopies(backup: AppBackup): AppBackup {
   const source = structuredClone(backup);
   const now = Date.now();
+  const customIds = new Map(
+    (source.customExercises ?? []).map((item) => [item.id, `custom-${crypto.randomUUID()}`]),
+  );
+  const exerciseId = (id: string) => customIds.get(id) ?? id;
   const gyms = new Map(source.gyms.map((item) => [item.id, crypto.randomUUID()]));
   const plans = new Map(source.plans.map((item) => [item.id, crypto.randomUUID()]));
   const days = new Map(
@@ -203,6 +223,9 @@ export function backupCopies(backup: AppBackup): AppBackup {
   };
   return {
     ...source,
+    ...(source.customExercises && {
+      customExercises: source.customExercises.map((item) => ({ ...item, id: exerciseId(item.id) })),
+    }),
     gyms: source.gyms.map((gym) => ({
       ...gym,
       id: remap(gyms, gym.id),
@@ -217,7 +240,11 @@ export function backupCopies(backup: AppBackup): AppBackup {
       days: item.days.map((day) => ({
         ...day,
         id: remap(days, JSON.stringify([item.id, day.id])),
-        exercises: day.exercises.map((exercise) => ({ ...exercise, id: crypto.randomUUID() })),
+        exercises: day.exercises.map((exercise) => ({
+          ...exercise,
+          id: crypto.randomUUID(),
+          exerciseId: exerciseId(exercise.exerciseId),
+        })),
       })),
     })),
     workouts: source.workouts.map((item) => ({
@@ -230,6 +257,13 @@ export function backupCopies(backup: AppBackup): AppBackup {
       exercises: item.exercises.map((exercise) => ({
         ...exercise,
         id: crypto.randomUUID(),
+        exerciseId: exerciseId(exercise.exerciseId),
+        ...(exercise.replacedFrom && {
+          replacedFrom: {
+            ...exercise.replacedFrom,
+            exerciseId: exerciseId(exercise.replacedFrom.exerciseId),
+          },
+        }),
         sets: exercise.sets.map((set) => ({ ...set, id: crypto.randomUUID() })),
       })),
     })),

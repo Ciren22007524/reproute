@@ -2,6 +2,7 @@
 import { onMounted, ref, shallowRef } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
+import { listExercises } from '@/db/exercises';
 import { listGyms } from '@/db/gyms';
 import type { Gym } from '@/types/domain';
 import { buildAutoPlan, type PlanGoal } from '@/utils/autoPlan';
@@ -38,7 +39,7 @@ export function usePlanList() {
     generating.value = true;
     error.value = '';
     try {
-      const plan = buildAutoPlan(gym, days, goal);
+      const plan = buildAutoPlan(gym, days, goal, await listExercises());
       if (!plan) throw new Error('Invalid plan inputs');
       const saved = await savePlan(plan, null);
       autoOpen.value = false;

@@ -6,7 +6,7 @@
     }}</q-banner>
     <div class="text-h6 q-mb-sm">完整資料備份</div>
     <div class="q-mb-md">
-      包含廠區、課表、已完成與已儲存的進行中訓練，不含登入或雲端憑證。先儲存編輯中的資料，再下載備份。
+      包含廠區、自訂動作、課表、已完成與已儲存的進行中訓練，不含登入或雲端憑證。先儲存編輯中的資料，再下載備份。
     </div>
     <q-btn
       label="下載完整備份"
@@ -53,9 +53,10 @@
       <q-card-section>
         <div>備份時間：{{ new Date(preview.exportedAt).toLocaleString('zh-TW') }}</div>
         <div>
-          {{ preview.gyms.length }} 個廠區、{{ preview.plans.length }} 份課表、{{
-            preview.workouts.length
+          {{ preview.gyms.length }} 個廠區、{{
+            preview.customExercises?.length ?? 0
           }}
+          個自訂動作、{{ preview.plans.length }} 份課表、{{ preview.workouts.length }}
           次訓練
         </div>
         <div v-if="preview.workouts.some((item) => item.status === 'active')" class="q-mt-sm">
