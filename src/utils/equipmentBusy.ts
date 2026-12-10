@@ -5,7 +5,7 @@
 import type { GymInventory } from '../types/domain';
 import type { Exercise } from '../types/exercise';
 import type { Workout, WorkoutExercise } from '../types/workout';
-import { canPerform } from './exercises';
+import { availableAlternatives, completedSubstitutions } from './exercises';
 
 /** 自動處理的結果，畫面依此顯示通知。 */
 export type BusyResult =
@@ -23,32 +23,17 @@ export function needsEquipment(exercise: Exercise): boolean {
   return exercise.equipment.some((group) => group.length > 0);
 }
 
-/**
- * 替代動作：相同模式、主要肌群有交集、廠區器材做得到，並排除和被占用動作共用任何器材的動作
- * （不知道是哪一項被占用，保守地全部避開）。有器材的動作優先，徒手的放最後，其餘依資料順序。
- */
+/** 依相似度與已完成的替換排序，有器材的動作仍優先。 */
 export function substituteCandidates(
   exercise: Exercise,
   items: readonly Exercise[],
   inventory: GymInventory | undefined,
+  completed?: ReadonlyMap<string, number>,
 ): Exercise[] {
   const busy = new Set(exercise.equipment.flat());
-  return items
-    .filter(
-      (item) =>
-        item.id !== exercise.id &&
-        exercise.alternatives.includes(item.id) &&
-        item.pattern === exercise.pattern &&
-        item.primaryMuscles.some((muscle) => exercise.primaryMuscles.includes(muscle)) &&
-        (inventory === undefined || canPerform(item, inventory)) &&
-        // 至少一組器材完全不碰被占用動作的器材
-        item.equipment.some((group) => group.every((id) => !busy.has(id))),
-    )
-    .sort(
-      (a, b) =>
-        Number(!needsEquipment(a)) - Number(!needsEquipment(b)) ||
-        exercise.alternatives.indexOf(a.id) - exercise.alternatives.indexOf(b.id),
-    );
+  return availableAlternatives(exercise, items, inventory, busy, completed).sort(
+    (a, b) => Number(!needsEquipment(a)) - Number(!needsEquipment(b)),
+  );
 }
 
 /**
@@ -126,6 +111,7 @@ export function handleBusy(
   catalog: ReadonlyMap<string, Exercise>,
   items: readonly Exercise[],
   inventory: GymInventory | undefined,
+  history: readonly Workout[] = [],
 ): BusyResult {
   const index = workout.exercises.findIndex((item) => item.id === rowId);
   const row = workout.exercises[index];
@@ -134,7 +120,8 @@ export function handleBusy(
   const postponed = postponeExercise(workout, rowId, catalog);
   const next = postponed.exercises.slice(index).find((item) => !isFinished(item));
   if (postponed !== workout && next) return { action: 'postponed', workout: postponed, next };
-  const [substitute] = substituteCandidates(exercise, items, inventory);
+  const completed = completedSubstitutions(history, row.replacedFrom?.exerciseId ?? exercise.id);
+  const [substitute] = substituteCandidates(exercise, items, inventory, completed);
   if (substitute)
     return {
       action: 'substituted',
