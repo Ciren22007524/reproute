@@ -24,7 +24,12 @@ import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
-import { updateWorkoutSet, workoutError, workoutSummary } from '@/utils/workouts';
+import {
+  reusableSetValues,
+  updateWorkoutSet,
+  workoutError,
+  workoutSummary,
+} from '@/utils/workouts';
 
 /** 提供今日訓練頁所需狀態；只有資料存取層會碰 IndexedDB。 */
 export function useWorkout() {
@@ -204,6 +209,19 @@ export function useWorkout() {
     workout.value = updateWorkoutSet(workout.value, setId, patch);
     if (!conflict.value) error.value = '';
   }
+  const reusableValues = computed(() =>
+    workout.value ? reusableSetValues(workout.value) : undefined,
+  );
+  const reusableSetIds = computed(() => new Set(reusableValues.value?.keys()));
+
+  function repeatSet(setId: string) {
+    if (!workout.value || busy.value || conflict.value) return;
+    const values = reusableValues.value?.get(setId);
+    if (!values) return;
+    workout.value = updateWorkoutSet(workout.value, setId, values);
+    error.value = '';
+  }
+
   /** 儲存成功回傳 true；quiet 時由呼叫端自行通知。 */
   async function persist(finish = false, quiet = false): Promise<boolean> {
     if (!workout.value || busy.value || conflict.value) return false;
@@ -341,6 +359,8 @@ export function useWorkout() {
     startQuick,
     addQuickExercise,
     edit,
+    reusableSetIds,
+    repeatSet,
     toggle,
     persist,
     finish,
