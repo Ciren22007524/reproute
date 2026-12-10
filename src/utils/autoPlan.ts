@@ -28,7 +28,7 @@ export function buildAutoPlan(
   catalog: Exercise[] = exercises,
 ): TrainingPlan | undefined {
   if (!Number.isInteger(days) || days < 1 || days > 5) return;
-  const options = catalog.filter((item) => canPerform(item, gym.inventory));
+  const options = catalog.filter((item) => !item.archived && canPerform(item, gym.inventory));
   if (!options.length) return;
   const preset = GOALS[goal];
   const catalogById = new Map(catalog.map((item) => [item.id, item]));
