@@ -19,6 +19,11 @@ function loadedSet(set: WorkoutSet): set is WorkoutSet & { weightKg: number; act
   return set.completed && set.weightKg !== null && set.weightKg > 0 && !!set.actual;
 }
 
+/** 只用 1–12 次的正負重組做 Epley 估算。 */
+export function estimateOneRepMax(weight: number, reps: number): number | null {
+  return weight > 0 && reps > 0 && reps <= 12 ? weight * (1 + reps / 30) : null;
+}
+
 /** 每堂取估算強度最高的有效組；高次數組仍顯示實際表現。 */
 export function trainingTrend(history: readonly Workout[], exerciseId: string): TrainingPoint[] {
   return history
@@ -31,7 +36,7 @@ export function trainingTrend(history: readonly Workout[], exerciseId: string): 
           gymId: workout.gymId,
           weight: set.weightKg,
           reps: set.actual,
-          estimate: set.actual <= 12 ? set.weightKg * (1 + set.actual / 30) : null,
+          estimate: estimateOneRepMax(set.weightKg, set.actual),
         }))
         .sort((a, b) => (b.estimate ?? b.weight) - (a.estimate ?? a.weight))[0];
       return best ? [best] : [];
