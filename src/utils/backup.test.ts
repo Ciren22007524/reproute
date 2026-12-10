@@ -50,6 +50,13 @@ describe('完整備份驗證', () => {
     };
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
+  it('保存占用時間，並保留舊備份未蒐集回報的語意', () => {
+    const backup = fixture();
+    backup.workouts[0]!.busyReports = [backup.workouts[0]!.startedAt];
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+    delete backup.workouts[0]!.busyReports;
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
   it('拒絕格式錯誤的替代動作紀錄', () => {
     const backup = fixture();
     (backup.workouts[0]!.exercises[0] as unknown as Record<string, unknown>).replacedFrom = {

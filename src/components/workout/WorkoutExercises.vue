@@ -18,6 +18,9 @@
       :disable="busy"
       @click="emit('occupied', exercise.id)"
     />
+    <q-item-label v-if="suggestions?.[exercise.id]" caption class="q-mb-sm">
+      {{ suggestions[exercise.id] }}
+    </q-item-label>
     <WorkoutSetRow
       v-for="(set, setIndex) in exercise.sets"
       :key="set.id"
@@ -43,6 +46,8 @@ const { reportable = [] } = defineProps<{
   readonly: boolean;
   /** 可以回報器材被占用的動作列 id。 */
   reportable?: string[];
+  /** 每個動作列的重量建議。 */
+  suggestions?: Record<string, string>;
 }>();
 const emit = defineEmits<{
   /** 修改指定組。 */

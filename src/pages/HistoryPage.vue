@@ -7,7 +7,8 @@
         ><q-btn flat label="重新載入" class="tap-target" @click="reload" /></template
     ></q-banner>
     <q-spinner v-if="loading" aria-label="載入紀錄中" />
-    <q-list v-else-if="workouts.length" bordered separator class="rounded-borders">
+    <WorkoutInsights v-if="!loading && workouts.length" :workouts="workouts" />
+    <q-list v-if="!loading && workouts.length" bordered separator class="rounded-borders">
       <q-item
         v-for="workout in workouts"
         :key="workout.id"
@@ -36,7 +37,7 @@
       </q-item>
     </q-list>
     <EmptyState
-      v-else-if="!error"
+      v-else-if="!loading && !error"
       icon="insights"
       title="還沒有訓練紀錄"
       description="在今日訓練完成至少一組並結束訓練後，紀錄會保存在這台裝置。"
@@ -44,6 +45,7 @@
   </q-page>
 </template>
 <script setup lang="ts">
+import WorkoutInsights from '@/components/workout/WorkoutInsights.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { useWorkoutHistory } from '@/composables/useWorkoutHistory';
 import { workoutSummary } from '@/utils/workouts';

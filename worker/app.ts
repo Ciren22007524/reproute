@@ -15,6 +15,9 @@ export function createApp(authOptions: AuthMiddlewareOptions = {}) {
       .basePath('/api')
       // 公開：健康檢查，不需要登入
       .get('/health', (c) => c.json({ ok: true, service: 'reproute' }))
+      .get('/drive-config', (c) =>
+        c.json({ clientId: c.env?.GOOGLE_WEB_CLIENT_ID?.trim() || null }),
+      )
       // 需要登入：目前的使用者
       .get('/me', auth, (c) => c.json(c.var.user))
   );

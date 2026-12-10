@@ -9,6 +9,7 @@
         class="tap-target"
         @click="creating = true"
       />
+      <q-btn label="依廠區產生課表" outline class="tap-target" @click="openAuto" />
       <q-btn
         to="/plans/exercises"
         label="瀏覽動作資料庫"
@@ -50,12 +51,28 @@
       title="還沒有課表"
       description="新增單堂課表或多日課表，自行安排動作與每組目標。"
     />
+    <AutoPlanDialog v-model="autoOpen" :gyms="gyms" :busy="generating" @generate="generate" />
     <PlanCreateDialog v-model="creating" @create="create" />
   </q-page>
 </template>
 <script setup lang="ts">
+import AutoPlanDialog from '@/components/plan/AutoPlanDialog.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import PlanCreateDialog from '@/components/plan/PlanCreateDialog.vue';
 import { usePlanList } from '@/composables/usePlanList';
-const { plans, loading, error, creating, deleting, reload, create, confirmDelete } = usePlanList();
+const {
+  plans,
+  loading,
+  error,
+  creating,
+  deleting,
+  reload,
+  create,
+  confirmDelete,
+  autoOpen,
+  gyms,
+  generating,
+  openAuto,
+  generate,
+} = usePlanList();
 </script>
