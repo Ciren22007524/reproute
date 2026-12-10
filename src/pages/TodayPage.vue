@@ -23,6 +23,8 @@
         :busy="busy || conflict"
         :readonly="false"
         :reportable="reportable"
+        :reusable-set-ids="reusableSetIds"
+        @repeat="repeatSet"
         @edit="edit"
         @toggle="toggle"
         @occupied="report"
@@ -164,6 +166,8 @@ const {
   startQuick,
   addQuickExercise,
   edit,
+  reusableSetIds,
+  repeatSet,
   toggle,
   persist,
   finish,

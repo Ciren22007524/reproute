@@ -4,6 +4,7 @@ import { newPlan, newPlanDay, newPlanExercise } from './plans';
 import {
   MAX_WORKOUT_SETS,
   newWorkout,
+  reusableSetValues,
   updateWorkoutSet,
   workoutError,
   workoutSetError,
@@ -69,6 +70,31 @@ describe('訓練快照', () => {
 });
 
 describe('每組輸入', () => {
+  it('只帶入同動作前面最近完成組的數值，保留強度與完成狀態', () => {
+    const { plan, day } = fixture();
+    day.exercises[0]!.sets = 5;
+    const workout = newWorkout(plan, day.id, null);
+    const [first, second, third, fourth, fifth] = workout.exercises[0]!.sets;
+    Object.assign(first!, { completed: true, weightKg: 0, actual: 10 });
+    Object.assign(third!, { completed: true, weightKg: 20, actual: 8 });
+    Object.assign(fourth!, { completed: true, actual: null });
+    Object.assign(fifth!, { effortKind: 'rpe', effort: 7 });
+    const values = reusableSetValues(workout);
+    expect([...values]).toEqual([
+      [second!.id, { weightKg: 0, actual: 10 }],
+      [fifth!.id, { weightKg: 20, actual: 8 }],
+    ]);
+    const updated = updateWorkoutSet(workout, fifth!.id, values.get(fifth!.id)!);
+    expect(updated.exercises[0]!.sets[4]).toMatchObject({
+      weightKg: 20,
+      actual: 8,
+      effortKind: 'rpe',
+      effort: 7,
+      completed: false,
+    });
+    expect(fifth!.weightKg).toBeNull();
+  });
+
   it('允許草稿留白與徒手零重量，完成組必須填實際表現', () => {
     expect(workoutSetError(set())).toBeUndefined();
     expect(workoutSetError(set({ completed: true }))).toBeDefined();

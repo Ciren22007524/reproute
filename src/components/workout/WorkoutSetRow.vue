@@ -53,6 +53,15 @@
         />
       </div>
       <q-btn
+        v-if="!readonly && canRepeat"
+        flat
+        color="primary"
+        label="沿用上一組"
+        class="tap-target q-mt-sm"
+        :disable="busy"
+        @click="emit('repeat')"
+      />
+      <q-btn
         v-if="!readonly"
         :label="set.completed ? '取消本組完成' : '完成本組並儲存'"
         :color="set.completed ? 'positive' : 'primary'"
@@ -76,12 +85,16 @@ defineProps<{
   busy: boolean;
   /** 歷史唯讀。 */
   readonly: boolean;
+  /** 同動作有可帶入的已完成組。 */
+  canRepeat?: boolean;
 }>();
 const emit = defineEmits<{
   /** 修改一個欄位。 */
   edit: [field: 'weightKg' | 'actual' | 'effort' | 'effortKind', value: string | number | null];
   /** 切換完成並保存。 */
   toggle: [];
+  /** 帶入前一個已完成組的數值。 */
+  repeat: [];
 }>();
 const efforts = [
   { label: 'RIR', value: 'rir' },
