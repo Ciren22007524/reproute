@@ -5,10 +5,16 @@
       color="primary"
       label="新增自訂動作"
       class="tap-target q-mb-md"
-      :disable="loading"
-      @click="openCreate"
+      :disable="loading || saving"
+      @click="openCreate()"
     />
-    <CustomExerciseDialog v-model="creating" :busy="saving" :error="saveError" @save="save" />
+    <CustomExerciseDialog
+      v-model="creating"
+      :exercise="editing"
+      :busy="saving"
+      :error="saveError"
+      @save="save"
+    />
     <q-input v-model="keyword" outlined clearable label="搜尋動作或肌群" class="q-mb-sm" />
     <q-select
       v-model="pattern"
@@ -36,6 +42,7 @@
     <div v-if="!loading && !error && !gyms.length" class="q-mb-sm">
       尚未建立廠區。可先瀏覽所有動作，或到「廠區」清點器材後再篩選。
     </div>
+    <q-toggle v-model="showArchived" label="顯示已封存動作" class="q-mb-sm" />
     <div class="text-caption q-mb-sm">
       {{ results.length }} 個動作；器材相容不代表重量或身體狀況適合，請依自身能力選擇。
     </div>
@@ -44,6 +51,9 @@
       :items="results"
       :catalog="catalog"
       :inventory="inventory"
+      :busy="loading || saving"
+      @edit="openCreate"
+      @archive="toggleArchived"
     />
     <EmptyState
       v-else
@@ -63,6 +73,9 @@ import { useExerciseCatalog } from '@/composables/useExerciseCatalog';
 const {
   catalog,
   creating,
+  editing,
+  showArchived,
+  toggleArchived,
   saving,
   saveError,
   openCreate,

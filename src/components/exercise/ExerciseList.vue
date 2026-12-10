@@ -5,10 +5,28 @@
       v-for="item in items"
       :key="item.id"
       :label="item.name"
-      :caption="item.pattern"
+      :caption="item.archived ? `${item.pattern}・已封存` : item.pattern"
     >
       <q-card>
         <q-card-section>
+          <div v-if="isCustomExercise(item.id)" class="q-mb-sm q-gutter-xs">
+            <q-btn
+              flat
+              label="編輯"
+              :aria-label="`編輯${item.name}`"
+              class="tap-target"
+              :disable="busy"
+              @click="emit('edit', item)"
+            />
+            <q-btn
+              flat
+              :label="item.archived ? '恢復' : '封存'"
+              class="tap-target"
+              :aria-label="`${item.archived ? '恢復' : '封存'}${item.name}`"
+              :disable="busy"
+              @click="emit('archive', item)"
+            />
+          </div>
           <div class="text-caption q-mb-sm">{{ item.nameEn }}</div>
           <div>主要肌群：{{ item.primaryMuscles.join('、') }}</div>
           <div>次要肌群：{{ item.secondaryMuscles.join('、') || '無' }}</div>
@@ -34,6 +52,7 @@
 import { equipmentById } from '@/data/catalog';
 import type { GymInventory } from '@/types/domain';
 import type { Exercise } from '@/types/exercise';
+import { isCustomExercise } from '@/utils/customExercises';
 import { availableAlternatives } from '@/utils/exercises';
 
 defineProps<{
@@ -43,6 +62,14 @@ defineProps<{
   catalog: Exercise[];
   /** 選定廠區的清點結果；未選廠區時顯示所有替代動作。 */
   inventory: GymInventory | undefined;
+  /** 等待資料寫入。 */
+  busy: boolean;
+}>();
+const emit = defineEmits<{
+  /** 開啟動作編輯。 */
+  edit: [item: Exercise];
+  /** 切換封存狀態。 */
+  archive: [item: Exercise];
 }>();
 function equipmentNames(group: string[]): string {
   return group.map((id) => equipmentById.get(id)?.name ?? id).join(' ＋ ') || '徒手，不需器材';

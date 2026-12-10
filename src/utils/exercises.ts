@@ -75,6 +75,7 @@ export function availableAlternatives(
   return items
     .filter(
       (item) =>
+        !item.archived &&
         item.id !== exercise.id &&
         (exercise.alternatives.includes(item.id) ||
           isCustomExercise(exercise.id) ||
