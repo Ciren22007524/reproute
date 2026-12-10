@@ -19,7 +19,7 @@
           <div class="q-mt-sm">同模式替代動作{{ inventory ? '（依此廠區器材）' : '' }}：</div>
           <div>
             {{
-              availableAlternatives(item, exercises, inventory)
+              availableAlternatives(item, catalog, inventory)
                 .map((e) => e.name)
                 .join('、') || '目前無符合的替代動作'
             }}
@@ -32,7 +32,6 @@
 
 <script setup lang="ts">
 import { equipmentById } from '@/data/catalog';
-import { exercises } from '@/data/exercises';
 import type { GymInventory } from '@/types/domain';
 import type { Exercise } from '@/types/exercise';
 import { availableAlternatives } from '@/utils/exercises';
@@ -40,6 +39,8 @@ import { availableAlternatives } from '@/utils/exercises';
 defineProps<{
   /** 已套用搜尋條件的動作。 */
   items: Exercise[];
+  /** 可用於匹配替代動作的完整清單。 */
+  catalog: Exercise[];
   /** 選定廠區的清點結果；未選廠區時顯示所有替代動作。 */
   inventory: GymInventory | undefined;
 }>();

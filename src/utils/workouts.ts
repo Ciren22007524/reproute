@@ -1,5 +1,6 @@
 /** 訓練快照、數值驗證與統計，不依賴資料庫或登入。 */
 import { exerciseById } from '../data/exercises';
+import type { Exercise } from '../types/exercise';
 import type { Gym } from '../types/domain';
 import type { TrainingPlan } from '../types/plan';
 import type { Workout, WorkoutSet } from '../types/workout';
@@ -9,8 +10,13 @@ import { planError } from './plans';
 export const MAX_WORKOUT_SETS = 500;
 
 /** 複製選定訓練日，保留獨立的實際紀錄與顯示名稱。 */
-export function newWorkout(plan: TrainingPlan, dayId: string, gym: Gym | null): Workout {
-  const error = planError(plan);
+export function newWorkout(
+  plan: TrainingPlan,
+  dayId: string,
+  gym: Gym | null,
+  catalog: ReadonlyMap<string, Exercise> = exerciseById,
+): Workout {
+  const error = planError(plan, catalog);
   if (error) throw new Error(error);
   const day = plan.days.find((item) => item.id === dayId);
   if (!day) throw new Error('找不到選定的訓練日。');
@@ -33,7 +39,7 @@ export function newWorkout(plan: TrainingPlan, dayId: string, gym: Gym | null): 
     exercises: day.exercises.map((item) => ({
       id: crypto.randomUUID(),
       exerciseId: item.exerciseId,
-      name: exerciseById.get(item.exerciseId)!.name,
+      name: catalog.get(item.exerciseId)!.name,
       target: item.target,
       targetUnit: item.targetUnit,
       sets: Array.from({ length: item.sets }, () => ({

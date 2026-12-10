@@ -39,6 +39,7 @@
         v-for="(day, index) in plan.days"
         :key="day.id"
         :day="day"
+        :catalog="catalog"
         :multi="plan.mode === 'multi'"
         :first="index === 0"
         :last="index === plan.days.length - 1"
@@ -83,6 +84,7 @@ const props = defineProps<{
 }>();
 const {
   plan,
+  catalog,
   loading,
   saving,
   error,
