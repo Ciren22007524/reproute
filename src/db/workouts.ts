@@ -3,6 +3,8 @@ import { listExercises } from './exercises';
 import { db } from './index';
 import type { Workout } from '@/types/workout';
 import { gymAdjustments, type GymAdjustment } from '@/utils/gymAdjustments';
+import { newQuickWorkout, quickWorkoutPlan } from '@/utils/quickWorkouts';
+import { savePlan } from './plans';
 import { newWorkout, workoutError, workoutSummary } from '@/utils/workouts';
 
 /** 另一個分頁已更新訓練，拒絕覆蓋。 */
@@ -65,6 +67,38 @@ export async function startWorkout(
     return workout;
   });
 }
+/** 從選取的動作開練，不寫入課表；仍維持同裝置唯一進行中訓練。 */
+export async function startQuickWorkout(
+  exerciseId: string,
+  gymId: string | null,
+): Promise<Workout> {
+  return db.transaction('rw', db.workouts, db.gyms, db.customExercises, async () => {
+    if (await db.workouts.where('status').equals('active').first()) throw new ActiveWorkoutError();
+    const gym = gymId ? await db.gyms.get(gymId) : undefined;
+    if (gymId && !gym) throw new WorkoutPreviewConflictError();
+    const catalog = new Map((await listExercises()).map((item) => [item.id, item]));
+    const exercise = catalog.get(exerciseId);
+    if (!exercise) throw new Error('Unknown exercise');
+    const workout = newQuickWorkout(exercise, gym ?? null, catalog);
+    await db.workouts.add(workout);
+    return workout;
+  });
+}
+
+/** 轉存同一份訓練時回到已建立的課表；重複點擊不產生副本。 */
+export async function saveQuickWorkoutPlan(id: string): Promise<string> {
+  return db.transaction('rw', db.workouts, db.plans, db.customExercises, async () => {
+    const workout = await db.workouts.get(id);
+    if (!workout?.quick || workout.status !== 'completed' || workout.deletedAt)
+      throw new Error('Workout unavailable');
+    const existing = await db.plans.get(workout.planId);
+    if (existing && !existing.deletedAt) return existing.id;
+    if (existing) throw new Error('Workout plan was deleted');
+    const saved = await savePlan(quickWorkoutPlan(workout), null);
+    return saved.id;
+  });
+}
+
 /** 儲存進度或完成訓練；已結束紀錄不可被舊分頁改寫。 */
 export async function saveWorkout(
   draft: Workout,
