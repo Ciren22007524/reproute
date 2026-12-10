@@ -15,6 +15,7 @@
 | feature-custom-exercises     | Codex | 自訂動作、器材組合、課表與備份                           |
 | feature-training-progression | Codex | 漸進加重與訓練趨勢停滯提示                               |
 | feature-repeat-workout-set   | Codex | 沿用同動作最近已完成組的數值                             |
+| feature-adjust-workout-sets  | Codex | 訓練中新增組數並移除空白組                               |
 | feature-quick-workouts       | Codex | 臨時開練、追加動作與轉存單堂課表                         |
 | feature-cross-gym-workouts   | Codex | 跨廠區開練前器材預覽與替換                               |
 
