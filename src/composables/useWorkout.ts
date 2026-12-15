@@ -21,6 +21,7 @@ import type { Workout, WorkoutSet } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
+import { nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
@@ -99,6 +100,16 @@ export function useWorkout() {
         ? '保留原動作並開始'
         : '開始訓練',
   );
+  const rotation = computed(() =>
+    selectedPlan.value ? nextPlanDay(selectedPlan.value, history.value) : undefined,
+  );
+  const rotationHint = computed(() => {
+    const suggested = rotation.value?.day;
+    const previous = rotation.value?.previous;
+    return suggested && previous
+      ? `上次完成「${previous.name}」，下一堂建議「${suggested.name}」`
+      : '';
+  });
   const gymOptions = computed(() => gyms.value.map((gym) => ({ label: gym.name, value: gym.id })));
   const summary = computed(() => (workout.value ? workoutSummary(workout.value) : null));
   /** 開始時選的廠區器材；沒選或廠區已刪除時為 undefined。 */
@@ -106,7 +117,7 @@ export function useWorkout() {
     () => gyms.value.find((gym) => gym.id === workout.value?.gymId)?.inventory,
   );
   watch(planId, () => {
-    dayId.value = dayOptions.value[0]?.value ?? null;
+    dayId.value = rotation.value?.day?.id ?? null;
   });
 
   function accept(value: Workout | null) {
@@ -159,7 +170,7 @@ export function useWorkout() {
       } else if (cause instanceof WorkoutPreviewConflictError) {
         await load();
         if (!selectedPlan.value) planId.value = null;
-        if (!selectedDay.value) dayId.value = dayOptions.value[0]?.value ?? null;
+        if (!selectedDay.value) dayId.value = rotation.value?.day?.id ?? null;
         if (!selectedGym.value) gymId.value = null;
         error.value = '課表或廠區已有更新，請重新確認器材預覽。';
       } else error.value = '無法開始訓練，請重新載入並確認課表每堂不超過 500 組。';
@@ -357,6 +368,7 @@ export function useWorkout() {
     gymId,
     planOptions,
     dayOptions,
+    rotationHint,
     gymOptions,
     adjustments,
     startLabel,

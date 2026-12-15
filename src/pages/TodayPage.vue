@@ -109,6 +109,7 @@
           map-options
           label="選擇訓練日"
           :options="dayOptions"
+          :hint="rotationHint"
           :disable="busy || !planId"
           class="q-mb-md"
         />
@@ -156,6 +157,7 @@ const {
   gymId,
   planOptions,
   dayOptions,
+  rotationHint,
   gymOptions,
   adjustments,
   startLabel,
