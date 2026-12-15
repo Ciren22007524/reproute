@@ -201,7 +201,7 @@ export function useWorkout() {
   async function addQuickExercise(exerciseId: string) {
     const current = workout.value;
     const exercise = catalogById.value.get(exerciseId);
-    if (!current || !exercise || busy.value || conflict.value) return;
+    if (!current || !exercise || exercise.archived || busy.value || conflict.value) return;
     const next = appendQuickExercise(current, exercise, catalogById.value);
     if (!next) {
       error.value = '每堂最多 500 組，無法再加入動作。';

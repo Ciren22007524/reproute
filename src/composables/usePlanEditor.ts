@@ -105,6 +105,8 @@ export function usePlanEditor(id: () => string) {
     change((value) => ({ ...value, days: moveItem(value.days, index, index + offset) }));
   }
   function addExercise(dayId: string, exerciseId: string) {
+    const exercise = catalogById.value.get(exerciseId);
+    if (!exercise || exercise.archived) return;
     changeDay(dayId, (day) => ({
       ...day,
       exercises: [...day.exercises, newPlanExercise(exerciseId, catalogById.value)],

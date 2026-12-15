@@ -118,11 +118,13 @@ const emit = defineEmits<{
   'move-exercise': [fromId: string, toId: string];
 }>();
 const selected = ref<string | null>(null);
-const allOptions = props.catalog.map((item) => ({
-  label: item.name,
-  value: item.id,
-  search: `${item.name} ${item.nameEn}`.toLowerCase(),
-}));
+const allOptions = props.catalog
+  .filter((item) => !item.archived)
+  .map((item) => ({
+    label: item.name,
+    value: item.id,
+    search: `${item.name} ${item.nameEn}`.toLowerCase(),
+  }));
 const options = shallowRef(allOptions);
 function filter(value: string, update: (fn: () => void) => void) {
   update(() => {

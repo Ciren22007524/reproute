@@ -78,7 +78,7 @@ export async function startQuickWorkout(
     if (gymId && !gym) throw new WorkoutPreviewConflictError();
     const catalog = new Map((await listExercises()).map((item) => [item.id, item]));
     const exercise = catalog.get(exerciseId);
-    if (!exercise) throw new Error('Unknown exercise');
+    if (!exercise || exercise.archived) throw new Error('Exercise unavailable');
     const workout = newQuickWorkout(exercise, gym ?? null, catalog);
     await db.workouts.add(workout);
     return workout;

@@ -8,17 +8,18 @@
 
 開始工作時加一列，合併前移除，避免 Claude Code 與 Codex 同時做同一件事（規則見 `AGENTS.md`「多個 AI 工具一起開發」）。
 
-| 分支                         | 工具  | 在做什麼                                                 |
-| ---------------------------- | ----- | -------------------------------------------------------- |
-| feature-substitute-ranking   | Codex | 加權相似度與本機替換紀錄排序（PR #20）                   |
-| feature-training-tools       | Codex | 重量建議、休息計時、自動排課、趨勢、Drive 備份、占用時段 |
-| feature-custom-exercises     | Codex | 自訂動作、器材組合、課表與備份                           |
-| feature-training-progression | Codex | 漸進加重與訓練趨勢停滯提示                               |
-| feature-repeat-workout-set   | Codex | 沿用同動作最近已完成組的數值                             |
-| feature-adjust-workout-sets  | Codex | 訓練中新增組數並移除空白組                               |
-| feature-plan-rotation        | Codex | 依完成紀錄預選多日課表下一堂                             |
-| feature-quick-workouts       | Codex | 臨時開練、追加動作與轉存單堂課表                         |
-| feature-cross-gym-workouts   | Codex | 跨廠區開練前器材預覽與替換                               |
+| 分支                            | 工具  | 在做什麼                                                 |
+| ------------------------------- | ----- | -------------------------------------------------------- |
+| feature-substitute-ranking      | Codex | 加權相似度與本機替換紀錄排序（PR #20）                   |
+| feature-training-tools          | Codex | 重量建議、休息計時、自動排課、趨勢、Drive 備份、占用時段 |
+| feature-custom-exercises        | Codex | 自訂動作、器材組合、課表與備份                           |
+| feature-training-progression    | Codex | 漸進加重與訓練趨勢停滯提示                               |
+| feature-repeat-workout-set      | Codex | 沿用同動作最近已完成組的數值                             |
+| feature-adjust-workout-sets     | Codex | 訓練中新增組數並移除空白組                               |
+| feature-plan-rotation           | Codex | 依完成紀錄預選多日課表下一堂                             |
+| feature-manage-custom-exercises | Codex | 編輯、封存與恢復自訂動作                                 |
+| feature-quick-workouts          | Codex | 臨時開練、追加動作與轉存單堂課表                         |
+| feature-cross-gym-workouts      | Codex | 跨廠區開練前器材預覽與替換                               |
 
 ## 部署狀態
 

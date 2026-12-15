@@ -40,7 +40,9 @@ const selected = ref<string | null>(null);
 const query = ref('');
 const options = computed(() =>
   props.catalog
-    .filter((item) => `${item.name} ${item.nameEn}`.toLowerCase().includes(query.value))
+    .filter(
+      (item) => !item.archived && `${item.name} ${item.nameEn}`.toLowerCase().includes(query.value),
+    )
     .map((item) => ({ label: item.name, value: item.id })),
 );
 function filter(input: string, update: (callback: () => void) => void) {

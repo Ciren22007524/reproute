@@ -1,8 +1,13 @@
 /** 動作資料庫頁的查詢與廠區狀態，頁面不直接讀寫 IndexedDB。 */
 import { computed, onMounted, ref, shallowRef } from 'vue';
-import { addCustomExercise, listExercises } from '@/db/exercises';
+import {
+  ExerciseConflictError,
+  listExercises,
+  saveCustomExercise,
+  setCustomExerciseArchived,
+} from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
-import { exercisePatterns } from '@/utils/customExercises';
+import { exercisePatterns, type CustomExerciseDraft } from '@/utils/customExercises';
 import { listGyms } from '@/db/gyms';
 import { exercises } from '@/data/exercises';
 import type { Gym } from '@/types/domain';
@@ -20,20 +25,27 @@ export function useExerciseCatalog() {
   const catalog = shallowRef(exercises);
   const patterns = exercisePatterns;
   const creating = ref(false);
+  const editing = shallowRef<Exercise | null>(null);
+  const showArchived = ref(false);
   const saving = ref(false);
   const saveError = ref('');
-  function openCreate() {
+  function openCreate(item: Exercise | null = null) {
+    if (saving.value) return;
     saveError.value = '';
+    editing.value = item;
     creating.value = true;
   }
-  async function save(draft: Omit<Exercise, 'id' | 'alternatives'>) {
+  async function save(draft: CustomExerciseDraft) {
     if (saving.value) return;
     saving.value = true;
     saveError.value = '';
     try {
-      await addCustomExercise(draft);
-    } catch {
-      saveError.value = '無法儲存動作，請確認輸入和本機儲存空間後重試。';
+      await saveCustomExercise(draft, editing.value ?? undefined);
+    } catch (cause) {
+      if (cause instanceof ExerciseConflictError) {
+        await reload();
+        saveError.value = '這個動作已在其他分頁更新，請關閉後重新開啟編輯。';
+      } else saveError.value = '無法儲存動作，請確認輸入和本機儲存空間後重試。';
       return;
     } finally {
       saving.value = false;
@@ -44,9 +56,29 @@ export function useExerciseCatalog() {
     gymId.value = null;
     await reload();
   }
+  async function toggleArchived(item: Exercise) {
+    if (saving.value) return;
+    saving.value = true;
+    try {
+      await setCustomExerciseArchived(item, !item.archived);
+      await reload();
+    } catch (cause) {
+      if (cause instanceof ExerciseConflictError) {
+        await reload();
+        error.value = '這個動作已在其他分頁更新，已重新載入。';
+      } else error.value = '無法更新封存狀態，請稍後重試。';
+    } finally {
+      saving.value = false;
+    }
+  }
   const gymOptions = computed(() => gyms.value.map((gym) => ({ label: gym.name, value: gym.id })));
   const results = computed(() =>
-    filterExercises(catalog.value, keyword.value ?? '', pattern.value, inventory.value),
+    filterExercises(
+      catalog.value.filter((item) => showArchived.value || !item.archived),
+      keyword.value ?? '',
+      pattern.value,
+      inventory.value,
+    ),
   );
 
   /** 失敗時可重試；不把載入失敗誤認為沒有廠區。 */
@@ -67,6 +99,9 @@ export function useExerciseCatalog() {
   return {
     catalog,
     creating,
+    editing,
+    showArchived,
+    toggleArchived,
     saving,
     saveError,
     openCreate,

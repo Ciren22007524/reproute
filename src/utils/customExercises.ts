@@ -8,6 +8,12 @@ export function isCustomExercise(id: string): boolean {
   return /^custom-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
 
+/** 自訂動作表單可以修改的欄位。 */
+export type CustomExerciseDraft = Pick<
+  Exercise,
+  'name' | 'nameEn' | 'pattern' | 'primaryMuscles' | 'secondaryMuscles' | 'equipment'
+>;
+
 /** 目前可供自訂動作選擇的動作模式。 */
 export const exercisePatterns = [...new Set(exercises.map((item) => item.pattern))];
 
@@ -53,6 +59,13 @@ export function parseCustomExercise(value: unknown): Exercise {
     equipment.some((group) => group.some((key) => !equipmentById.has(key)))
   )
     throw new Error('Invalid exercise requirements');
+  const { archived, updatedAt } = raw;
+  if (archived !== undefined && archived !== true) throw new Error('Invalid archived flag');
+  if (
+    updatedAt !== undefined &&
+    (typeof updatedAt !== 'number' || !Number.isSafeInteger(updatedAt) || updatedAt < 0)
+  )
+    throw new Error('Invalid exercise version');
   return {
     id,
     name: name.trim(),
@@ -62,5 +75,7 @@ export function parseCustomExercise(value: unknown): Exercise {
     secondaryMuscles,
     equipment,
     alternatives: [],
+    ...(archived && { archived }),
+    ...(updatedAt !== undefined && { updatedAt }),
   };
 }

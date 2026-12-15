@@ -25,6 +25,29 @@ describe('自訂動作', () => {
     expect(availableAlternatives(pushup, [custom], {})).toEqual([custom]);
   });
 
+  it('已封存動作仍可出現在既有課表與備份，但不列入替代候選', () => {
+    const custom = parseCustomExercise({ ...draft, archived: true, updatedAt: 42 });
+    expect(availableAlternatives(pushup, [custom], {})).toEqual([]);
+    const catalog = new Map([...exerciseById, [custom.id, custom]]);
+    const plan = newPlan('原課表', 'single');
+    const day = plan.days[0]!;
+    day.exercises = [newPlanExercise(custom.id, catalog)];
+    const workout = newWorkout(plan, day.id, null, catalog);
+    const parsed = parseBackup(
+      JSON.stringify({
+        format: 'reproute-backup',
+        version: 1,
+        exportedAt: Date.now(),
+        gyms: [],
+        plans: [plan],
+        workouts: [workout],
+        customExercises: [custom],
+      }),
+    );
+    expect(parsed.customExercises?.[0]).toMatchObject({ archived: true, updatedAt: 42 });
+    expect(parsed.workouts[0]?.exercises[0]?.name).toBe(custom.name);
+  });
+
   it('還原副本時，課表與訓練快照都連向同一個新動作', () => {
     const custom = parseCustomExercise(draft);
     const catalog = new Map([...exerciseById, [custom.id, custom]]);

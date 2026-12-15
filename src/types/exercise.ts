@@ -16,4 +16,8 @@ export interface Exercise {
   equipment: string[][];
   /** 可進一步篩選的替代動作 id，不代表可無條件互換。 */
   alternatives: string[];
+  /** 封存的自訂動作仍供既有課表與紀錄引用。 */
+  archived?: true;
+  /** 自訂動作版本；舊資料可能沒有。 */
+  updatedAt?: number;
 }
