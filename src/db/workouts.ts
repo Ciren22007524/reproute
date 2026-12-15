@@ -1,4 +1,5 @@
 /** 本機訓練存取、唯一進行中紀錄與跨分頁版本保護。 */
+import { listExercises } from './exercises';
 import { db } from './index';
 import type { Workout } from '@/types/workout';
 import { newWorkout, workoutError, workoutSummary } from '@/utils/workouts';
@@ -31,13 +32,14 @@ export async function startWorkout(
   dayId: string,
   gymId: string | null,
 ): Promise<Workout> {
-  return db.transaction('rw', db.workouts, db.plans, db.gyms, async () => {
+  return db.transaction('rw', db.workouts, db.plans, db.gyms, db.customExercises, async () => {
     if (await db.workouts.where('status').equals('active').first()) throw new ActiveWorkoutError();
     const plan = await db.plans.get(planId);
     if (!plan || plan.deletedAt) throw new Error('課表已不存在，請重新載入。');
     const gym = gymId ? await db.gyms.get(gymId) : undefined;
     if (gymId && !gym) throw new Error('廠區已不存在，請重新載入。');
-    const workout = newWorkout(plan, dayId, gym ?? null);
+    const catalog = new Map((await listExercises()).map((item) => [item.id, item]));
+    const workout = newWorkout(plan, dayId, gym ?? null, catalog);
     await db.workouts.add(workout);
     return workout;
   });

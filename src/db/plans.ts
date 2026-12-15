@@ -1,4 +1,5 @@
 /** 課表本機存取；交易內檢查版本，避免另一分頁的修改被靜默覆蓋。 */
+import { listExercises } from './exercises';
 import { db } from './index';
 import type { TrainingPlan } from '@/types/plan';
 import { planError } from '@/utils/plans';
@@ -26,12 +27,13 @@ export async function savePlan(
   draft: TrainingPlan,
   expectedUpdatedAt: number | null,
 ): Promise<TrainingPlan> {
-  const error = planError(draft);
-  if (error) throw new Error(error);
   const copy = JSON.parse(JSON.stringify(draft)) as TrainingPlan;
   copy.name = copy.name.trim();
   copy.days = copy.days.map((day) => ({ ...day, name: day.name.trim() }));
-  return db.transaction('rw', db.plans, async () => {
+  return db.transaction('rw', db.plans, db.customExercises, async () => {
+    const catalog = new Map((await listExercises()).map((item) => [item.id, item]));
+    const error = planError(copy, catalog);
+    if (error) throw new Error(error);
     const current = await db.plans.get(copy.id);
     if (
       expectedUpdatedAt === null

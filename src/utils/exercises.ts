@@ -1,6 +1,7 @@
 /** 動作搜尋與器材相容性判斷，不依賴頁面或資料庫。 */
 import type { GymInventory } from '../types/domain';
 import type { Exercise } from '../types/exercise';
+import { isCustomExercise } from './customExercises';
 import type { Workout } from '../types/workout';
 
 /** 至少一組器材齊全才可執行；器材數量為零視為沒有。 */
@@ -70,11 +71,14 @@ export function availableAlternatives(
   unavailable?: ReadonlySet<string>,
   completed?: ReadonlyMap<string, number>,
 ): Exercise[] {
+  const order = new Map(exercise.alternatives.map((id, index) => [id, index]));
   return items
     .filter(
       (item) =>
         item.id !== exercise.id &&
-        exercise.alternatives.includes(item.id) &&
+        (exercise.alternatives.includes(item.id) ||
+          isCustomExercise(exercise.id) ||
+          isCustomExercise(item.id)) &&
         item.pattern === exercise.pattern &&
         item.primaryMuscles.some((muscle) => exercise.primaryMuscles.includes(muscle)) &&
         canPerform(item, inventory, unavailable),
@@ -92,7 +96,7 @@ export function availableAlternatives(
     .sort(
       (a, b) =>
         b.score - a.score ||
-        exercise.alternatives.indexOf(a.item.id) - exercise.alternatives.indexOf(b.item.id),
+        (order.get(a.item.id) ?? order.size) - (order.get(b.item.id) ?? order.size),
     )
     .map(({ item }) => item);
 }

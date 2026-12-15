@@ -1,5 +1,8 @@
 /** 動作資料庫頁的查詢與廠區狀態，頁面不直接讀寫 IndexedDB。 */
 import { computed, onMounted, ref, shallowRef } from 'vue';
+import { addCustomExercise, listExercises } from '@/db/exercises';
+import type { Exercise } from '@/types/exercise';
+import { exercisePatterns } from '@/utils/customExercises';
 import { listGyms } from '@/db/gyms';
 import { exercises } from '@/data/exercises';
 import type { Gym } from '@/types/domain';
@@ -14,10 +17,36 @@ export function useExerciseCatalog() {
   const loading = ref(true);
   const error = ref('');
   const inventory = computed(() => gyms.value.find((gym) => gym.id === gymId.value)?.inventory);
-  const patterns = [...new Set(exercises.map((item) => item.pattern))];
+  const catalog = shallowRef(exercises);
+  const patterns = exercisePatterns;
+  const creating = ref(false);
+  const saving = ref(false);
+  const saveError = ref('');
+  function openCreate() {
+    saveError.value = '';
+    creating.value = true;
+  }
+  async function save(draft: Omit<Exercise, 'id' | 'alternatives'>) {
+    if (saving.value) return;
+    saving.value = true;
+    saveError.value = '';
+    try {
+      await addCustomExercise(draft);
+    } catch {
+      saveError.value = '無法儲存動作，請確認輸入和本機儲存空間後重試。';
+      return;
+    } finally {
+      saving.value = false;
+    }
+    creating.value = false;
+    keyword.value = draft.name.trim();
+    pattern.value = null;
+    gymId.value = null;
+    await reload();
+  }
   const gymOptions = computed(() => gyms.value.map((gym) => ({ label: gym.name, value: gym.id })));
   const results = computed(() =>
-    filterExercises(exercises, keyword.value ?? '', pattern.value, inventory.value),
+    filterExercises(catalog.value, keyword.value ?? '', pattern.value, inventory.value),
   );
 
   /** 失敗時可重試；不把載入失敗誤認為沒有廠區。 */
@@ -25,15 +54,23 @@ export function useExerciseCatalog() {
     loading.value = true;
     error.value = '';
     try {
-      gyms.value = await listGyms();
+      const [allGyms, items] = await Promise.all([listGyms(), listExercises()]);
+      gyms.value = allGyms;
+      catalog.value = items;
     } catch {
-      error.value = '無法讀取廠區，請確認瀏覽器可儲存資料後重試。';
+      error.value = '無法讀取本機動作或廠區，請確認瀏覽器可儲存資料後重試。';
     } finally {
       loading.value = false;
     }
   }
   onMounted(reload);
   return {
+    catalog,
+    creating,
+    saving,
+    saveError,
+    openCreate,
+    save,
     keyword,
     pattern,
     gymId,

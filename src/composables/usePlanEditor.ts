@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { listExercises } from '@/db/exercises';
+import type { Exercise } from '@/types/exercise';
 import { getPlan, PlanConflictError, savePlan } from '@/db/plans';
 import type { PlanDay, PlanExercise, TrainingPlan } from '@/types/plan';
 import {
@@ -19,6 +21,8 @@ export function usePlanEditor(id: () => string) {
   const router = useRouter();
   const route = useRoute();
   const plan = shallowRef<TrainingPlan | null>(null);
+  const catalog = shallowRef<Exercise[]>([]);
+  const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const loading = ref(false);
   const saving = ref(false);
   const error = ref('');
@@ -41,7 +45,9 @@ export function usePlanEditor(id: () => string) {
         id() === 'new'
           ? newPlan('', route.query.mode === 'multi' ? 'multi' : 'single')
           : await getPlan(id());
+      const items = await listExercises();
       if (version !== loadVersion) return;
+      catalog.value = items;
       if (!value) {
         notFound.value = true;
         return;
@@ -101,7 +107,7 @@ export function usePlanEditor(id: () => string) {
   function addExercise(dayId: string, exerciseId: string) {
     changeDay(dayId, (day) => ({
       ...day,
-      exercises: [...day.exercises, newPlanExercise(exerciseId)],
+      exercises: [...day.exercises, newPlanExercise(exerciseId, catalogById.value)],
     }));
   }
   function removeExercise(dayId: string, itemId: string) {
@@ -138,7 +144,7 @@ export function usePlanEditor(id: () => string) {
 
   async function save() {
     if (!plan.value || saving.value || conflict.value) return;
-    error.value = planError(plan.value) ?? '';
+    error.value = planError(plan.value, catalogById.value) ?? '';
     if (error.value) return;
     saving.value = true;
     try {
@@ -190,6 +196,7 @@ export function usePlanEditor(id: () => string) {
   });
   return {
     plan,
+    catalog,
     loading,
     saving,
     error,

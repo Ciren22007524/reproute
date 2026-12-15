@@ -131,10 +131,12 @@ const {
   discard,
   reload,
   inventory,
+  catalog,
+  catalogById,
   suggestions,
   restSeconds,
   stopRest,
   apply,
 } = useWorkout();
-const { reportable, report } = useEquipmentBusy(workout, inventory, apply);
+const { reportable, report } = useEquipmentBusy(workout, inventory, apply, catalog, catalogById);
 </script>

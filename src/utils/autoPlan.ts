@@ -1,4 +1,5 @@
 /** 使用目前廠區可執行的動作建立可編輯課表。 */
+import type { Exercise } from '../types/exercise';
 import { exercises } from '../data/exercises';
 import type { Gym } from '../types/domain';
 import type { TrainingPlan } from '../types/plan';
@@ -20,11 +21,17 @@ const PATTERNS = [
 ];
 
 /** 每天至多五個不同動作，複合動作優先，器材不足時用相容動作補位。 */
-export function buildAutoPlan(gym: Gym, days: number, goal: PlanGoal): TrainingPlan | undefined {
+export function buildAutoPlan(
+  gym: Gym,
+  days: number,
+  goal: PlanGoal,
+  catalog: Exercise[] = exercises,
+): TrainingPlan | undefined {
   if (!Number.isInteger(days) || days < 1 || days > 5) return;
-  const options = exercises.filter((item) => canPerform(item, gym.inventory));
+  const options = catalog.filter((item) => canPerform(item, gym.inventory));
   if (!options.length) return;
   const preset = GOALS[goal];
+  const catalogById = new Map(catalog.map((item) => [item.id, item]));
   const plan = newPlan(`${gym.name}・${preset.name}課表`, days === 1 ? 'single' : 'multi');
   plan.days = Array.from({ length: days }, (_, index) => {
     const day = newPlanDay(`第 ${index + 1} 天`);
@@ -38,7 +45,7 @@ export function buildAutoPlan(gym: Gym, days: number, goal: PlanGoal): TrainingP
       (item) => !selected.some((chosen) => chosen.pattern === item.pattern),
     );
     day.exercises = [...selected, ...extras].slice(0, 5).map((item) => ({
-      ...newPlanExercise(item.id),
+      ...newPlanExercise(item.id, catalogById),
       sets: preset.sets,
       target: item.pattern === '核心穩定' ? 30 : preset.reps,
       targetUnit: item.pattern === '核心穩定' ? 'seconds' : 'reps',

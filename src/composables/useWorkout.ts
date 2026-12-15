@@ -16,7 +16,8 @@ import {
 import type { Gym } from '@/types/domain';
 import type { TrainingPlan } from '@/types/plan';
 import type { Workout, WorkoutSet } from '@/types/workout';
-import { exerciseById } from '@/data/exercises';
+import { listExercises } from '@/db/exercises';
+import type { Exercise } from '@/types/exercise';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
 import { updateWorkoutSet, workoutError, workoutSummary } from '@/utils/workouts';
@@ -37,11 +38,13 @@ export function useWorkout() {
   const conflict = ref(false);
   const snapshot = ref('');
   const history = shallowRef<Workout[]>([]);
+  const catalog = shallowRef<Exercise[]>([]);
+  const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const rest = useRestTimer();
   const suggestions = computed(() =>
     Object.fromEntries(
       (workout.value?.exercises ?? []).map((row) => {
-        const exercise = exerciseById.get(row.exerciseId);
+        const exercise = catalogById.value.get(row.exerciseId);
         const loaded = exercise?.equipment.some((group) => group.length > 0);
         return [
           row.id,
@@ -89,13 +92,15 @@ export function useWorkout() {
     loading.value = true;
     error.value = '';
     try {
-      const [active, allPlans, allGyms, completed] = await Promise.all([
+      const [active, allPlans, allGyms, completed, items] = await Promise.all([
         getActiveWorkout(),
         listPlans(),
         listGyms(),
         listWorkouts().catch(() => []),
+        listExercises(),
       ]);
       history.value = completed;
+      catalog.value = items;
       plans.value = allPlans;
       gyms.value = allGyms;
       accept(active ?? null);
@@ -259,6 +264,8 @@ export function useWorkout() {
     dirty,
     summary,
     inventory,
+    catalog,
+    catalogById,
     suggestions,
     restSeconds: rest.seconds,
     stopRest: rest.stop,

@@ -1,6 +1,14 @@
 <!-- 課表的動作資料庫子頁，只組裝查詢狀態與列表。 -->
 <template>
   <q-page padding>
+    <q-btn
+      color="primary"
+      label="新增自訂動作"
+      class="tap-target q-mb-md"
+      :disable="loading"
+      @click="openCreate"
+    />
+    <CustomExerciseDialog v-model="creating" :busy="saving" :error="saveError" @save="save" />
     <q-input v-model="keyword" outlined clearable label="搜尋動作或肌群" class="q-mb-sm" />
     <q-select
       v-model="pattern"
@@ -31,7 +39,12 @@
     <div class="text-caption q-mb-sm">
       {{ results.length }} 個動作；器材相容不代表重量或身體狀況適合，請依自身能力選擇。
     </div>
-    <ExerciseList v-if="results.length" :items="results" :inventory="inventory" />
+    <ExerciseList
+      v-if="results.length"
+      :items="results"
+      :catalog="catalog"
+      :inventory="inventory"
+    />
     <EmptyState
       v-else
       icon="search_off"
@@ -42,11 +55,18 @@
 </template>
 
 <script setup lang="ts">
+import CustomExerciseDialog from '@/components/exercise/CustomExerciseDialog.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import ExerciseList from '@/components/exercise/ExerciseList.vue';
 import { useExerciseCatalog } from '@/composables/useExerciseCatalog';
 
 const {
+  catalog,
+  creating,
+  saving,
+  saveError,
+  openCreate,
+  save,
   keyword,
   pattern,
   gymId,

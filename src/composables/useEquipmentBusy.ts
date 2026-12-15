@@ -2,7 +2,7 @@
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import { useQuasar } from 'quasar';
 import { listWorkouts } from '@/db/workouts';
-import { exerciseById, exercises } from '@/data/exercises';
+import type { Exercise } from '@/types/exercise';
 import type { GymInventory } from '@/types/domain';
 import type { Workout } from '@/types/workout';
 import { MAX_WORKOUT_SETS } from '@/utils/workouts';
@@ -16,6 +16,8 @@ export function useEquipmentBusy(
   workout: ShallowRef<Workout | null>,
   inventory: ComputedRef<GymInventory | undefined>,
   apply: (next: Workout) => Promise<boolean>,
+  exercises: ShallowRef<Exercise[]>,
+  exerciseById: ComputedRef<Map<string, Exercise>>,
 ) {
   const $q = useQuasar();
 
@@ -24,7 +26,7 @@ export function useEquipmentBusy(
     () =>
       workout.value?.exercises
         .filter((item) => {
-          const exercise = exerciseById.get(item.exerciseId);
+          const exercise = exerciseById.value.get(item.exerciseId);
           return exercise !== undefined && needsEquipment(exercise) && !isFinished(item);
         })
         .map((item) => item.id) ?? [],
@@ -57,11 +59,18 @@ export function useEquipmentBusy(
     const current = workout.value;
     const row = current?.exercises.find((item) => item.id === rowId);
     if (!current || !row || !reportable.value.includes(rowId)) return;
-    let result = handleBusy(current, rowId, exerciseById, exercises, inventory.value);
+    let result = handleBusy(current, rowId, exerciseById.value, exercises.value, inventory.value);
     if (result.action === 'substituted') {
       const history = await listWorkouts().catch(() => []);
       if (workout.value !== current) return;
-      result = handleBusy(current, rowId, exerciseById, exercises, inventory.value, history);
+      result = handleBusy(
+        current,
+        rowId,
+        exerciseById.value,
+        exercises.value,
+        inventory.value,
+        history,
+      );
     }
     const after = {
       ...result.workout,

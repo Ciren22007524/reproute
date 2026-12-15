@@ -1,5 +1,6 @@
 /** 課表建立、驗證與不可變排序工具，不讀寫資料庫。 */
 import { exerciseById } from '../data/exercises';
+import type { Exercise } from '../types/exercise';
 import type { PlanDay, PlanExercise, PlanMode, TrainingPlan } from '../types/plan';
 
 /** 建立空白訓練日，待使用者加入動作。 */
@@ -21,8 +22,11 @@ export function newPlan(name: string, mode: PlanMode): TrainingPlan {
 }
 
 /** 加入動作時為該列產生獨立 id。 */
-export function newPlanExercise(exerciseId: string): PlanExercise {
-  if (!exerciseById.has(exerciseId)) throw new Error('Unknown exercise');
+export function newPlanExercise(
+  exerciseId: string,
+  catalog: ReadonlyMap<string, Exercise> = exerciseById,
+): PlanExercise {
+  if (!catalog.has(exerciseId)) throw new Error('Unknown exercise');
   return { id: crypto.randomUUID(), exerciseId, sets: 3, target: 10, targetUnit: 'reps' };
 }
 
@@ -54,7 +58,10 @@ export function updatePlanDay(
 }
 
 /** 儲存前驗證全部資料；空白草稿可以編輯，但不可儲存。 */
-export function planError(plan: TrainingPlan): string | undefined {
+export function planError(
+  plan: TrainingPlan,
+  catalog: ReadonlyMap<string, Exercise> = exerciseById,
+): string | undefined {
   if (!plan.name.trim()) return '請填寫課表名稱。';
   if (
     !['single', 'multi'].includes(plan.mode) ||
@@ -71,7 +78,7 @@ export function planError(plan: TrainingPlan): string | undefined {
     for (const item of day.exercises) {
       if (!item.id || ids.has(item.id)) return '動作資料重複，請重新開啟課表。';
       ids.add(item.id);
-      if (!exerciseById.has(item.exerciseId)) return '有動作不在目前的動作資料庫中。';
+      if (!catalog.has(item.exerciseId)) return '有動作不在目前的動作資料庫中。';
       if (
         !Number.isSafeInteger(item.sets) ||
         item.sets < 1 ||
