@@ -83,6 +83,43 @@ describe('替代動作', () => {
     expect(ids).toEqual(['barbell-squat', 'bodyweight-squat']);
   });
 
+  it('以肌群重疊排序，已完成的替換可以調整相近候選的順序', () => {
+    const original = exercise('dumbbell-bench-press');
+    const bench = exercise('barbell-bench-press');
+    const machine = { ...exercise('machine-chest-press'), secondaryMuscles: [] };
+    const source = { ...original, alternatives: [machine.id, bench.id] };
+    expect(substituteCandidates(source, [machine, bench], undefined)[0]?.id).toBe(bench.id);
+
+    const equivalent = { ...machine, secondaryMuscles: bench.secondaryMuscles };
+    const history = Array.from({ length: 3 }, () => ({
+      ...workout([
+        {
+          ...row(bench.id, [true]),
+          replacedFrom: { exerciseId: original.id, name: original.name },
+        },
+      ]),
+      status: 'completed' as const,
+    }));
+    const active = workout([row(original.id)]);
+    const catalog = new Map([[source.id, source]]);
+    expect(
+      handleBusy(active, active.exercises[0]!.id, catalog, [equivalent, bench], undefined),
+    ).toMatchObject({ action: 'substituted', substitute: { id: machine.id } });
+    expect(
+      handleBusy(active, active.exercises[0]!.id, catalog, [equivalent, bench], undefined, history),
+    ).toMatchObject({ action: 'substituted', substitute: { id: bench.id } });
+  });
+
+  it('同一組器材須同時避開占用並在廠區齊全', () => {
+    const candidate = {
+      ...exercise('machine-chest-press'),
+      equipment: [['dumbbell'], ['chest-press-machine']],
+    };
+    expect(substituteCandidates(exercise('dumbbell-bench-press'), [candidate], inventory)).toEqual(
+      [],
+    );
+  });
+
   it('徒手動作不需要回報被占用', () => {
     expect(needsEquipment(exercise('push-up'))).toBe(false);
     expect(needsEquipment(exercise('dumbbell-row'))).toBe(true);

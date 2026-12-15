@@ -1,6 +1,7 @@
 /** 訓練中一鍵回報器材被占用：自動往後排或換成替代動作，並提供復原。 */
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import { useQuasar } from 'quasar';
+import { listWorkouts } from '@/db/workouts';
 import { exerciseById, exercises } from '@/data/exercises';
 import type { GymInventory } from '@/types/domain';
 import type { Workout } from '@/types/workout';
@@ -46,7 +47,12 @@ export function useEquipmentBusy(
     const current = workout.value;
     const row = current?.exercises.find((item) => item.id === rowId);
     if (!current || !row) return;
-    const result = handleBusy(current, rowId, exerciseById, exercises, inventory.value);
+    let result = handleBusy(current, rowId, exerciseById, exercises, inventory.value);
+    if (result.action === 'substituted') {
+      const history = await listWorkouts().catch(() => []);
+      if (workout.value !== current) return;
+      result = handleBusy(current, rowId, exerciseById, exercises, inventory.value, history);
+    }
     if (result.action === 'none') {
       $q.notify({ message: '沒有可以替代的動作，等器材空出後再做', type: 'warning' });
       return;
