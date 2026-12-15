@@ -1,6 +1,6 @@
 # RepRoute 進度與交接
 
-> 更新：2026-12-10。每次工作告一段落時更新這份文件；新的 session 先讀這份和 `AGENTS.md`（Claude Code 與 Codex 共用的規則）。
+> 更新：2026-12-15。每次工作告一段落時更新這份文件；新的 session 先讀這份和 `AGENTS.md`（Claude Code 與 Codex 共用的規則）。
 
 **目前已合併：廠區器材清點、JSON 匯出／匯入、動作資料庫、雙模式課表、免登入訓練紀錄（PR #12）與完整備份還原（PR #13）。v0.2 器材被占用一鍵處理已合併（PR #19）。** 正式部署結果尚未確認。登入串接 PR #8 已關閉（見「下一步 1」）。
 
@@ -8,19 +8,7 @@
 
 開始工作時加一列，合併前移除，避免 Claude Code 與 Codex 同時做同一件事（規則見 `AGENTS.md`「多個 AI 工具一起開發」）。
 
-| 分支                            | 工具  | 在做什麼                                                 |
-| ------------------------------- | ----- | -------------------------------------------------------- |
-| feature-substitute-ranking      | Codex | 加權相似度與本機替換紀錄排序（PR #20）                   |
-| feature-training-tools          | Codex | 重量建議、休息計時、自動排課、趨勢、Drive 備份、占用時段 |
-| feature-custom-exercises        | Codex | 自訂動作、器材組合、課表與備份                           |
-| feature-training-progression    | Codex | 漸進加重與訓練趨勢停滯提示                               |
-| feature-repeat-workout-set      | Codex | 沿用同動作最近已完成組的數值                             |
-| feature-adjust-workout-sets     | Codex | 訓練中新增組數並移除空白組                               |
-| feature-plan-rotation           | Codex | 依完成紀錄預選多日課表下一堂                             |
-| feature-manage-custom-exercises | Codex | 編輯、封存與恢復自訂動作                                 |
-| feature-personal-records        | Codex | 在訓練詳情顯示個人紀錄                                   |
-| feature-quick-workouts          | Codex | 臨時開練、追加動作與轉存單堂課表                         |
-| feature-cross-gym-workouts      | Codex | 跨廠區開練前器材預覽與替換                               |
+目前沒有進行中的分支。新增時使用「分支／工具／在做什麼」三欄表格。
 
 ## 部署狀態
 
@@ -61,6 +49,7 @@ PR #8（舊版登入串接）已於 2026-11-30 關閉：它呼叫 auth-service �
 
 - JSON 匯入：PR #9 已合併至 `main`，正式部署尚未確認；匯入前預覽與驗證，一律新增副本、不覆蓋既有廠區。手機實測確認重複匯入、重新整理保存與匯出往返。
 - 動作資料庫：PR #10 已合併，包含 21 個內建動作、動作模式／肌群搜尋、廠區器材篩選與同模式替代動作。資料規則與來源見 `docs/exercises.md`。
+- 內建 A／B／C 全身課表：課表頁一鍵加入，今日訓練自動選好課表與下一個訓練日；內建動作增為 31 個。規則見 `docs/plans.md`。
 - 手動建課表：使用者已定案兩種模式都支援、建立時自行選擇。PR #11 已完成單堂／多日編輯、目標、排序與本機儲存，詳見 `docs/plans.md`。60 個測試及手機、雙分頁、儲存失敗與桌面拖曳實測通過，合併後可使用。
 - 本機訓練：PR #12 已實作開始、儲存各組重量／次數／秒數／RIR／RPE、接續、結束與歷史快照，75 個測試與手機完整流程、雙分頁及儲存失敗測試通過。已合併（PR #12）。
 - 完整資料 JSON 備份／還原：已合併（PR #13），格式見 `docs/backup.md`；Google Drive 授權與備份待設定。
