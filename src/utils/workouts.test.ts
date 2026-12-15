@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { newPlan, newPlanDay, newPlanExercise } from './plans';
 import {
   MAX_WORKOUT_SETS,
+  addWorkoutSet,
+  removeWorkoutSet,
   newWorkout,
   reusableSetValues,
   updateWorkoutSet,
@@ -70,6 +72,30 @@ describe('訓練快照', () => {
 });
 
 describe('每組輸入', () => {
+  it('只調整本堂空白組，保留已輸入組、完成組及每動作最後一組', () => {
+    const { plan, day } = fixture();
+    const workout = newWorkout(plan, day.id, null);
+    const [row, other] = workout.exercises;
+    const [first, second] = row!.sets;
+    Object.assign(first!, { completed: true, actual: 10 });
+    Object.assign(second!, { weightKg: 0 });
+    const added = addWorkoutSet(workout, row!.id);
+    const blank = added.exercises[0]!.sets[2]!;
+    expect(blank).toMatchObject({ weightKg: null, actual: null, effort: null, completed: false });
+    expect(removeWorkoutSet(added, row!.id, first!.id)).toBe(added);
+    expect(removeWorkoutSet(added, row!.id, second!.id)).toBe(added);
+    expect(removeWorkoutSet(added, other!.id, other!.sets[0]!.id)).toBe(added);
+    expect(removeWorkoutSet(added, row!.id, blank.id)).toEqual(workout);
+    expect(day.exercises[0]?.sets).toBe(2);
+  });
+
+  it('達到 500 組時不再建立空白組', () => {
+    const { plan, day } = fixture();
+    day.exercises[0]!.sets = MAX_WORKOUT_SETS - 1;
+    const workout = newWorkout(plan, day.id, null);
+    expect(addWorkoutSet(workout, workout.exercises[0]!.id)).toBe(workout);
+  });
+
   it('只帶入同動作前面最近完成組的數值，保留強度與完成狀態', () => {
     const { plan, day } = fixture();
     day.exercises[0]!.sets = 5;

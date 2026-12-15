@@ -25,6 +25,9 @@ import { gymAdjustments } from '@/utils/gymAdjustments';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
 import {
+  MAX_WORKOUT_SETS,
+  addWorkoutSet,
+  removeWorkoutSet,
   reusableSetValues,
   updateWorkoutSet,
   workoutError,
@@ -250,6 +253,22 @@ export function useWorkout() {
     workout.value = next;
     return persist(false, true);
   }
+  const canAddSet = computed(() => (summary.value?.total ?? 0) < MAX_WORKOUT_SETS);
+
+  async function addSet(rowId: string) {
+    const current = workout.value;
+    if (!current || busy.value || conflict.value) return;
+    const next = addWorkoutSet(current, rowId);
+    if (next !== current) await apply(next);
+  }
+
+  async function removeSet(rowId: string, setId: string) {
+    const current = workout.value;
+    if (!current || busy.value || conflict.value) return;
+    const next = removeWorkoutSet(current, rowId, setId);
+    if (next !== current) await apply(next);
+  }
+
   /** 完成本組時保存整份有效草稿；失敗時仍可用儲存進度重試。 */
   async function toggle(setId: string) {
     if (!workout.value || busy.value || conflict.value) return;
@@ -361,6 +380,9 @@ export function useWorkout() {
     edit,
     reusableSetIds,
     repeatSet,
+    canAddSet,
+    addSet,
+    removeSet,
     toggle,
     persist,
     finish,

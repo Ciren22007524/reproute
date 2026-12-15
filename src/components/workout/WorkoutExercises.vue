@@ -29,14 +29,29 @@
       :unit="exercise.targetUnit"
       :busy="busy"
       :readonly="readonly"
+      :can-remove="canRemoveWorkoutSet(exercise, set)"
+      @remove="emit('remove-set', exercise.id, set.id)"
       :can-repeat="reusableSetIds?.has(set.id) ?? false"
       @repeat="emit('repeat', set.id)"
       @edit="(field, value) => emit('edit', set.id, field, value)"
       @toggle="emit('toggle', set.id)"
     />
+    <q-btn
+      v-if="!readonly"
+      outline
+      icon="add"
+      color="primary"
+      label="新增一組"
+      :aria-label="`${exercise.name}新增一組`"
+      class="tap-target q-mb-sm"
+      :disable="busy || !canAddSet"
+      @click="emit('add-set', exercise.id)"
+    />
+    <div v-if="!readonly && !canAddSet" class="text-caption">已達本堂組數上限</div>
   </q-expansion-item>
 </template>
 <script setup lang="ts">
+import { canRemoveWorkoutSet } from '@/utils/workouts';
 import type { WorkoutExercise } from '@/types/workout';
 import WorkoutSetRow from './WorkoutSetRow.vue';
 const { reportable = [] } = defineProps<{
@@ -52,6 +67,8 @@ const { reportable = [] } = defineProps<{
   suggestions?: Record<string, string>;
   /** 可以沿用前一組的組別 id。 */
   reusableSetIds?: ReadonlySet<string>;
+  /** 本堂未達組數上限。 */
+  canAddSet?: boolean;
 }>();
 const emit = defineEmits<{
   /** 修改指定組。 */
@@ -64,6 +81,10 @@ const emit = defineEmits<{
   toggle: [setId: string];
   /** 帶入前一個完成組的數值。 */
   repeat: [setId: string];
+  /** 新增空白組。 */
+  'add-set': [rowId: string];
+  /** 刪除空白組。 */
+  'remove-set': [rowId: string, setId: string];
   /** 回報指定動作列的器材被占用。 */
   occupied: [rowId: string];
 }>();

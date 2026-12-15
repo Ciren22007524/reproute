@@ -25,6 +25,9 @@
         :reportable="reportable"
         :reusable-set-ids="reusableSetIds"
         @repeat="repeatSet"
+        :can-add-set="canAddSet"
+        @add-set="addSet"
+        @remove-set="removeSet"
         @edit="edit"
         @toggle="toggle"
         @occupied="report"
@@ -168,6 +171,9 @@ const {
   edit,
   reusableSetIds,
   repeatSet,
+  canAddSet,
+  addSet,
+  removeSet,
   toggle,
   persist,
   finish,
