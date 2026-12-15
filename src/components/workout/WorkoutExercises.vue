@@ -29,6 +29,8 @@
       :unit="exercise.targetUnit"
       :busy="busy"
       :readonly="readonly"
+      :can-repeat="reusableSetIds?.has(set.id) ?? false"
+      @repeat="emit('repeat', set.id)"
       @edit="(field, value) => emit('edit', set.id, field, value)"
       @toggle="emit('toggle', set.id)"
     />
@@ -48,6 +50,8 @@ const { reportable = [] } = defineProps<{
   reportable?: string[];
   /** 每個動作列的重量建議。 */
   suggestions?: Record<string, string>;
+  /** 可以沿用前一組的組別 id。 */
+  reusableSetIds?: ReadonlySet<string>;
 }>();
 const emit = defineEmits<{
   /** 修改指定組。 */
@@ -58,6 +62,8 @@ const emit = defineEmits<{
   ];
   /** 完成或取消指定組。 */
   toggle: [setId: string];
+  /** 帶入前一個完成組的數值。 */
+  repeat: [setId: string];
   /** 回報指定動作列的器材被占用。 */
   occupied: [rowId: string];
 }>();

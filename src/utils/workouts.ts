@@ -116,6 +116,24 @@ export function updateWorkoutSet(
   };
 }
 
+/** 為每個未完成組找同一動作列中前面最近完成組的重量與實際次數或秒數。 */
+export function reusableSetValues(
+  workout: Workout,
+): Map<string, Pick<WorkoutSet, 'weightKg' | 'actual'>> {
+  const values = new Map<string, Pick<WorkoutSet, 'weightKg' | 'actual'>>();
+  for (const exercise of workout.exercises) {
+    let previous: WorkoutSet | undefined;
+    for (const set of exercise.sets) {
+      if (set.completed) {
+        if (!workoutSetError(set)) previous = set;
+      } else if (previous) {
+        values.set(set.id, { weightKg: previous.weightKg, actual: previous.actual });
+      }
+    }
+  }
+  return values;
+}
+
 /** 只計入完成的組；計時動作不混入公斤次數總量。 */
 export function workoutSummary(workout: Workout) {
   let completed = 0;
