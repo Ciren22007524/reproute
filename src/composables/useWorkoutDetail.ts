@@ -1,7 +1,8 @@
 /** 歷史詳細頁依 id 載入唯讀快照，忽略過期的非同步回應。 */
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { getWorkout, saveQuickWorkoutPlan } from '@/db/workouts';
+import { getWorkout, listWorkouts, saveQuickWorkoutPlan } from '@/db/workouts';
+import { personalRecords, type PersonalRecord } from '@/utils/personalRecords';
 import type { Workout } from '@/types/workout';
 
 /** 查詢已完成紀錄。 */
@@ -9,6 +10,8 @@ export function useWorkoutDetail(id: () => string) {
   const router = useRouter();
   const savingPlan = ref(false);
   const workout = shallowRef<Workout | null>(null);
+  const records = shallowRef<PersonalRecord[]>([]);
+  const recordsFailed = ref(false);
   const loading = ref(true);
   const error = ref('');
   let generation = 0;
@@ -16,10 +19,19 @@ export function useWorkoutDetail(id: () => string) {
     const current = ++generation;
     loading.value = true;
     workout.value = null;
+    records.value = [];
+    recordsFailed.value = false;
     error.value = '';
     try {
       const value = await getWorkout(id());
-      if (current === generation) workout.value = value?.status === 'completed' ? value : null;
+      if (current !== generation || value?.status !== 'completed') return;
+      workout.value = value;
+      try {
+        const history = await listWorkouts();
+        if (current === generation) records.value = personalRecords(value, history);
+      } catch {
+        if (current === generation) recordsFailed.value = true;
+      }
     } catch {
       if (current === generation) error.value = '無法讀取紀錄，請稍後重試。';
     } finally {
@@ -51,5 +63,5 @@ export function useWorkoutDetail(id: () => string) {
   onBeforeUnmount(() => {
     generation++;
   });
-  return { workout, loading, error, reload, savingPlan, savePlan };
+  return { workout, records, recordsFailed, loading, error, reload, savingPlan, savePlan };
 }

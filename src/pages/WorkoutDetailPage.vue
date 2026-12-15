@@ -7,11 +7,12 @@
     ></q-banner>
     <q-spinner v-if="loading" aria-label="載入紀錄中" />
     <template v-else-if="workout"
-      ><WorkoutSummary :workout="workout" /><WorkoutExercises
-        :exercises="workout.exercises"
-        :busy="false"
-        :readonly="true"
-      />
+      ><WorkoutSummary :workout="workout" />
+      <WorkoutRecords v-if="records.length" :records="records" :gym-name="workout.gymName" />
+      <q-banner v-else-if="recordsFailed" class="q-mb-sm"
+        >無法比較個人紀錄，請重新載入後重試。</q-banner
+      >
+      <WorkoutExercises :exercises="workout.exercises" :busy="false" :readonly="true" />
       <q-btn
         v-if="workout.quick"
         label="存成單堂課表"
@@ -31,6 +32,7 @@
 </template>
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
+import WorkoutRecords from '@/components/workout/WorkoutRecords.vue';
 import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
 import { useWorkoutDetail } from '@/composables/useWorkoutDetail';
@@ -38,5 +40,6 @@ const props = defineProps<{
   /** 訓練 id。 */
   id: string;
 }>();
-const { workout, loading, error, reload, savingPlan, savePlan } = useWorkoutDetail(() => props.id);
+const { workout, records, recordsFailed, loading, error, reload, savingPlan, savePlan } =
+  useWorkoutDetail(() => props.id);
 </script>
