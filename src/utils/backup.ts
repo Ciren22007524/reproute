@@ -145,6 +145,10 @@ function workout(value: unknown): Workout {
     endedAt: raw.endedAt === null ? null : time(raw.endedAt),
     exercises: array(raw.exercises).map(workoutExercise),
   };
+  if (raw.quick !== undefined) {
+    if (raw.quick !== true) throw new Error('Invalid quick workout flag');
+    result.quick = true;
+  }
   if (raw.busyReports !== undefined) {
     const reports = array(raw.busyReports).map(time);
     if (reports.length > MAX_WORKOUT_SETS) throw new Error('Too many busy reports');

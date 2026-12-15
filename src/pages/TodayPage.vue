@@ -27,6 +27,13 @@
         @toggle="toggle"
         @occupied="report"
       />
+      <QuickExercisePicker
+        v-if="workout.quick"
+        :catalog="catalog"
+        action="加入動作"
+        :busy="busy || conflict"
+        @select="addQuickExercise"
+      />
       <div class="q-gutter-sm q-mb-lg">
         <q-btn
           label="儲存進度"
@@ -53,27 +60,7 @@
         />
       </div>
     </template>
-    <template v-else-if="planOptions.length">
-      <q-select
-        v-model="planId"
-        outlined
-        emit-value
-        map-options
-        label="選擇課表"
-        :options="planOptions"
-        :disable="busy"
-        class="q-mb-md"
-      />
-      <q-select
-        v-model="dayId"
-        outlined
-        emit-value
-        map-options
-        label="選擇訓練日"
-        :options="dayOptions"
-        :disable="busy || !planId"
-        class="q-mb-md"
-      />
+    <template v-else>
       <q-select
         v-model="gymId"
         outlined
@@ -85,46 +72,75 @@
         :disable="busy"
         class="q-mb-md"
       />
-      <q-card v-if="adjustments.length" flat bordered class="q-mb-md">
-        <q-card-section class="q-pb-none">
-          <div class="text-subtitle1">廠區器材預覽</div>
-          <div class="text-caption">替換只套用到本堂訓練。</div>
-        </q-card-section>
-        <q-list>
-          <q-item v-for="item in adjustments" :key="item.rowId">
-            <q-item-section>
-              <q-item-label>{{ item.name }}</q-item-label>
-              <q-item-label v-if="item.replacement" caption
-                >改做 {{ item.replacement.name }}</q-item-label
-              >
-              <q-item-label v-else caption class="text-orange-10"
-                >器材不足，無替代，保留原動作</q-item-label
-              >
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-card>
-      <q-btn
-        :label="startLabel"
-        color="primary"
-        class="full-width tap-target"
-        :loading="busy"
-        :disable="!planId || !dayId"
-        @click="start"
-      />
-    </template>
-    <template v-else-if="!error">
-      <EmptyState
-        icon="fitness_center"
-        title="先建立你的課表"
-        description="本機訓練不需登入。建立單堂或多日課表後，就能開始記錄每組表現。"
-      />
-      <q-btn to="/plans" label="前往課表" color="primary" class="tap-target" />
+      <q-expansion-item
+        v-if="catalog.length"
+        label="臨時開練"
+        icon="bolt"
+        class="q-mb-md"
+        :default-opened="!planOptions.length"
+      >
+        <QuickExercisePicker
+          :catalog="catalog"
+          action="開始臨時訓練"
+          :busy="busy"
+          @select="startQuick"
+        />
+      </q-expansion-item>
+      <template v-if="planOptions.length">
+        <q-select
+          v-model="planId"
+          outlined
+          emit-value
+          map-options
+          label="選擇課表"
+          :options="planOptions"
+          :disable="busy"
+          class="q-mb-md"
+        />
+        <q-select
+          v-model="dayId"
+          outlined
+          emit-value
+          map-options
+          label="選擇訓練日"
+          :options="dayOptions"
+          :disable="busy || !planId"
+          class="q-mb-md"
+        />
+        <q-card v-if="adjustments.length" flat bordered class="q-mb-md">
+          <q-card-section class="q-pb-none">
+            <div class="text-subtitle1">廠區器材預覽</div>
+            <div class="text-caption">替換只套用到本堂訓練。</div>
+          </q-card-section>
+          <q-list>
+            <q-item v-for="item in adjustments" :key="item.rowId">
+              <q-item-section>
+                <q-item-label>{{ item.name }}</q-item-label>
+                <q-item-label v-if="item.replacement" caption
+                  >改做 {{ item.replacement.name }}</q-item-label
+                >
+                <q-item-label v-else caption class="text-orange-10"
+                  >器材不足，無替代，保留原動作</q-item-label
+                >
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-card>
+        <q-btn
+          :label="startLabel"
+          color="primary"
+          class="full-width tap-target"
+          :loading="busy"
+          :disable="!planId || !dayId"
+          @click="start"
+        />
+      </template>
+      <q-btn v-else-if="!error" to="/plans" label="前往課表" color="primary" class="tap-target" />
     </template>
   </q-page>
 </template>
 <script setup lang="ts">
-import EmptyState from '@/components/common/EmptyState.vue';
+import QuickExercisePicker from '@/components/workout/QuickExercisePicker.vue';
 import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
 import { useEquipmentBusy } from '@/composables/useEquipmentBusy';
@@ -145,6 +161,8 @@ const {
   conflict,
   dirty,
   start,
+  startQuick,
+  addQuickExercise,
   edit,
   toggle,
   persist,

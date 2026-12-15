@@ -46,6 +46,8 @@ export interface Workout {
   dayName: string;
   /** 可選的廠區來源。 */
   gymId: string | null;
+  /** 未從既有課表開始的臨時訓練。 */
+  quick?: true;
   /** 開始時的廠區名稱。 */
   gymName: string | null;
   /** 訓練狀態。 */

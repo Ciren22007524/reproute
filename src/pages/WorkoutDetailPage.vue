@@ -11,7 +11,16 @@
         :exercises="workout.exercises"
         :busy="false"
         :readonly="true"
-    /></template>
+      />
+      <q-btn
+        v-if="workout.quick"
+        label="存成單堂課表"
+        color="primary"
+        class="tap-target"
+        :loading="savingPlan"
+        @click="savePlan"
+      />
+    </template>
     <EmptyState
       v-else-if="!error"
       icon="search_off"
@@ -29,5 +38,5 @@ const props = defineProps<{
   /** 訓練 id。 */
   id: string;
 }>();
-const { workout, loading, error, reload } = useWorkoutDetail(() => props.id);
+const { workout, loading, error, reload, savingPlan, savePlan } = useWorkoutDetail(() => props.id);
 </script>

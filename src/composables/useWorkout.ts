@@ -11,6 +11,7 @@ import {
   listWorkouts,
   saveWorkout,
   startWorkout,
+  startQuickWorkout,
   WorkoutConflictError,
   WorkoutPreviewConflictError,
 } from '@/db/workouts';
@@ -19,6 +20,7 @@ import type { TrainingPlan } from '@/types/plan';
 import type { Workout, WorkoutSet } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
+import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
@@ -157,6 +159,38 @@ export function useWorkout() {
       busy.value = false;
     }
   }
+  async function startQuick(exerciseId: string) {
+    if (busy.value || workout.value) return;
+    busy.value = true;
+    error.value = '';
+    try {
+      accept(await startQuickWorkout(exerciseId, gymId.value));
+    } catch (cause) {
+      if (cause instanceof ActiveWorkoutError) {
+        await load();
+        $q.notify({ message: '已有進行中的訓練，已為你載入', type: 'info' });
+      } else if (cause instanceof WorkoutPreviewConflictError) {
+        await load();
+        if (!selectedGym.value) gymId.value = null;
+        error.value = '廠區已有更新，請重新選取。';
+      } else error.value = '無法開始臨時訓練，請稍後重試。';
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  async function addQuickExercise(exerciseId: string) {
+    const current = workout.value;
+    const exercise = catalogById.value.get(exerciseId);
+    if (!current || !exercise || busy.value || conflict.value) return;
+    const next = appendQuickExercise(current, exercise, catalogById.value);
+    if (!next) {
+      error.value = '每堂最多 500 組，無法再加入動作。';
+      return;
+    }
+    await apply(next);
+  }
+
   function edit(
     setId: string,
     field: 'weightKg' | 'actual' | 'effort' | 'effortKind',
@@ -304,6 +338,8 @@ export function useWorkout() {
     stopRest: rest.stop,
     apply,
     start,
+    startQuick,
+    addQuickExercise,
     edit,
     toggle,
     persist,
