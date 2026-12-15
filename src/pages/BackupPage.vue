@@ -16,6 +16,25 @@
       :loading="busy"
       @click="download"
     />
+    <q-expansion-item label="Google Drive 備份" icon="cloud_upload" class="q-mb-md">
+      <div v-if="driveStatus" class="q-py-sm">{{ driveStatus }}</div>
+      <div v-else class="row q-gutter-sm q-py-sm">
+        <q-btn
+          outline
+          label="備份至 Drive"
+          class="tap-target"
+          :disable="busy || !driveClientId"
+          @click="drive('upload')"
+        />
+        <q-btn
+          outline
+          label="預覽 Drive 最新備份"
+          class="tap-target"
+          :disable="busy || !driveClientId"
+          @click="drive('restore')"
+        />
+      </div>
+    </q-expansion-item>
     <div class="text-h6 q-mb-sm">還原完整備份</div>
     <div class="q-mb-md">
       還原會新增副本，不覆蓋或清除原有資料。檔案最多 10
@@ -60,5 +79,16 @@
 </template>
 <script setup lang="ts">
 import { useBackup } from '@/composables/useBackup';
-const { file, preview, busy, error, download, selectFile, restore } = useBackup();
+const {
+  file,
+  preview,
+  busy,
+  error,
+  download,
+  selectFile,
+  restore,
+  driveClientId,
+  driveStatus,
+  drive,
+} = useBackup();
 </script>

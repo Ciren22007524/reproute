@@ -8,6 +8,7 @@ import {
   ActiveWorkoutError,
   deleteWorkout,
   getActiveWorkout,
+  listWorkouts,
   saveWorkout,
   startWorkout,
   WorkoutConflictError,
@@ -15,6 +16,9 @@ import {
 import type { Gym } from '@/types/domain';
 import type { TrainingPlan } from '@/types/plan';
 import type { Workout, WorkoutSet } from '@/types/workout';
+import { exerciseById } from '@/data/exercises';
+import { weightSuggestion } from '@/utils/trainingInsights';
+import { useRestTimer } from './useRestTimer';
 import { updateWorkoutSet, workoutError, workoutSummary } from '@/utils/workouts';
 
 /** 提供今日訓練頁所需狀態；只有資料存取層會碰 IndexedDB。 */
@@ -32,6 +36,27 @@ export function useWorkout() {
   const error = ref('');
   const conflict = ref(false);
   const snapshot = ref('');
+  const history = shallowRef<Workout[]>([]);
+  const rest = useRestTimer();
+  const suggestions = computed(() =>
+    Object.fromEntries(
+      (workout.value?.exercises ?? []).map((row) => {
+        const exercise = exerciseById.get(row.exerciseId);
+        const loaded = exercise?.equipment.some((group) => group.length > 0);
+        return [
+          row.id,
+          loaded
+            ? weightSuggestion(row, history.value) ||
+              (row.targetUnit === 'reps' && !row.sets[0]?.completed ? '可先用輕重量試做一組' : '')
+            : '',
+        ];
+      }),
+    ),
+  );
+  watch(
+    () => workout.value?.id,
+    () => rest.stop(),
+  );
   const dirty = computed(() => !!workout.value && JSON.stringify(workout.value) !== snapshot.value);
   const planOptions = computed(() =>
     plans.value.map((item) => ({
@@ -64,11 +89,13 @@ export function useWorkout() {
     loading.value = true;
     error.value = '';
     try {
-      const [active, allPlans, allGyms] = await Promise.all([
+      const [active, allPlans, allGyms, completed] = await Promise.all([
         getActiveWorkout(),
         listPlans(),
         listGyms(),
+        listWorkouts().catch(() => []),
       ]);
+      history.value = completed;
       plans.value = allPlans;
       gyms.value = allGyms;
       accept(active ?? null);
@@ -146,7 +173,8 @@ export function useWorkout() {
     error.value = workoutError(next) ?? '';
     if (error.value) return;
     workout.value = next;
-    await persist();
+    if ((await persist()) && !set.completed) rest.start();
+    else if (set.completed) rest.stop();
   }
   function finish() {
     if (!summary.value?.completed) {
@@ -231,6 +259,9 @@ export function useWorkout() {
     dirty,
     summary,
     inventory,
+    suggestions,
+    restSeconds: rest.seconds,
+    stopRest: rest.stop,
     apply,
     start,
     edit,

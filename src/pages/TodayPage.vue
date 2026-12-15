@@ -11,7 +11,14 @@
     <template v-else-if="workout">
       <WorkoutSummary :workout="workout" />
       <div class="q-mb-sm">{{ dirty ? '尚有未儲存修改' : '進度已儲存，可稍後接續' }}</div>
+      <q-banner v-if="restSeconds > 0" class="q-mb-sm bg-grey-2">
+        組間休息剩 {{ restSeconds }} 秒
+        <template #action
+          ><q-btn flat class="tap-target" label="結束休息" @click="stopRest"
+        /></template>
+      </q-banner>
       <WorkoutExercises
+        :suggestions="suggestions"
         :exercises="workout.exercises"
         :busy="busy || conflict"
         :readonly="false"
@@ -124,6 +131,9 @@ const {
   discard,
   reload,
   inventory,
+  suggestions,
+  restSeconds,
+  stopRest,
   apply,
 } = useWorkout();
 const { reportable, report } = useEquipmentBusy(workout, inventory, apply);

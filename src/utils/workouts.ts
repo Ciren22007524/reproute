@@ -26,6 +26,7 @@ export function newWorkout(plan: TrainingPlan, dayId: string, gym: Gym | null): 
     gymId: gym?.id ?? null,
     gymName: gym?.name ?? null,
     status: 'active',
+    busyReports: [],
     startedAt: now,
     updatedAt: now,
     endedAt: null,

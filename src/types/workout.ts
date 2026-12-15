@@ -58,6 +58,8 @@ export interface Workout {
   endedAt: number | null;
   /** 動作與各組快照。 */
   exercises: WorkoutExercise[];
+  /** 本堂回報器材占用的時間（毫秒）。 */
+  busyReports?: number[];
   /** 軟刪除標記。 */
   deletedAt?: number;
 }

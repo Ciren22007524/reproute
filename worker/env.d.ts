@@ -2,6 +2,8 @@
 // 執行期變數在 Cloudflare 後台設定；此處只定義型別，不含實際值。
 interface Env {
   ASSETS: Fetcher;
+  /** Google Drive 的公開網頁 OAuth Client ID。 */
+  GOOGLE_WEB_CLIENT_ID?: string;
 
   // 登入驗證（見 worker/auth/config.ts）
   /** token 簽發者，例如 https://<team>.cloudflareaccess.com */

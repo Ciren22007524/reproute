@@ -2,7 +2,10 @@
 import { onMounted, ref, shallowRef } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
-import { deletePlan, listPlans, PlanConflictError } from '@/db/plans';
+import { listGyms } from '@/db/gyms';
+import type { Gym } from '@/types/domain';
+import { buildAutoPlan, type PlanGoal } from '@/utils/autoPlan';
+import { deletePlan, listPlans, PlanConflictError, savePlan } from '@/db/plans';
 import type { PlanMode, TrainingPlan } from '@/types/plan';
 
 /** 載入與管理本機課表。 */
@@ -14,6 +17,39 @@ export function usePlanList() {
   const error = ref('');
   const creating = ref(false);
   const deleting = ref(false);
+  const autoOpen = ref(false);
+  const generating = ref(false);
+  const gyms = shallowRef<Gym[]>([]);
+
+  async function openAuto() {
+    error.value = '';
+    try {
+      gyms.value = await listGyms();
+      if (gyms.value.length) autoOpen.value = true;
+      else error.value = '請先新增廠區並清點器材。';
+    } catch {
+      error.value = '無法載入廠區，請稍後重試。';
+    }
+  }
+
+  async function generate(gymId: string, days: number, goal: PlanGoal) {
+    const gym = gyms.value.find((item) => item.id === gymId);
+    if (!gym || generating.value) return;
+    generating.value = true;
+    error.value = '';
+    try {
+      const plan = buildAutoPlan(gym, days, goal);
+      if (!plan) throw new Error('Invalid plan inputs');
+      const saved = await savePlan(plan, null);
+      autoOpen.value = false;
+      await router.push(`/plans/${saved.id}`);
+    } catch {
+      error.value = '無法產生課表，請確認器材清單與儲存空間後重試。';
+      autoOpen.value = false;
+    } finally {
+      generating.value = false;
+    }
+  }
 
   async function reload() {
     loading.value = true;
@@ -60,5 +96,19 @@ export function usePlanList() {
       deleting.value = false;
     }
   }
-  return { plans, loading, error, creating, deleting, reload, create, confirmDelete };
+  return {
+    plans,
+    loading,
+    error,
+    creating,
+    deleting,
+    reload,
+    create,
+    confirmDelete,
+    autoOpen,
+    gyms,
+    generating,
+    openAuto,
+    generate,
+  };
 }

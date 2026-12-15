@@ -17,9 +17,12 @@
 | v0.1 | 單堂／多日課表編輯                                                                | ✅ 已完成 |
 | v0.1 | 本機訓練紀錄：各組重量、次數、秒數、RIR／RPE，歷史快照                            | ✅ 已完成 |
 | v0.1 | 完整資料 JSON 備份／還原                                                          | ✅ 已完成 |
-| v0.1 | 雲端備份（Google Drive 等，依功能個別授權）                                       | 規劃中    |
+| v0.1 | Google Drive 手動備份／還原（需設定公開 OAuth Client ID）                         | ✅ 已完成 |
 | v0.1 | 改用 [auth-service](https://github.com/Ciren22007524/auth-service) 標準 OIDC 登入 | 規劃中    |
 | v0.2 | **器材被占用時一鍵自動重排或換成替代動作（核心功能）**                            | ✅ 已完成 |
+| v0.3 | 依同動作歷史建議重量、組間倒數、訓練趨勢                                          | ✅ 已完成 |
+| v0.4 | 依廠區器材自動產生可編輯課表                                                      | ✅ 已完成 |
+| 選配 | 依個人回報比較廠區器材占用的時段                                                  | ✅ 已完成 |
 
 所有資料先存在手機的 IndexedDB，沒有網路、不登入也能完整使用；雲端功能之後依功能個別授權。決策見 [docs/decisions.md](docs/decisions.md)。
 
@@ -63,7 +66,7 @@ pnpm deploy       # quasar build + wrangler deploy
 
 ## 本機使用
 
-器材清點、課表與訓練紀錄不需登入。今日訓練可選課表開始，保存各組重量、次數／秒數與 RIR／RPE，結束後在紀錄查看。器材被占用時按「器材被占用」，App 會自動往後排或換成替代動作。操作與資料保護見 [docs/workouts.md](docs/workouts.md)。Google Drive、自家雲端登入均是之後按功能選用的連接，不是本機使用前提。
+器材清點、課表與訓練紀錄不需登入。今日訓練可選課表開始，保存各組重量、次數／秒數與 RIR／RPE，結束後在紀錄查看。器材被占用時按「器材被占用」，App 會自動往後排或換成替代動作。操作與資料保護見 [docs/workouts.md](docs/workouts.md)。Google Drive 和自家雲端登入都是按功能選用的連接，不是本機使用前提。
 
 ## 手動課表
 
@@ -80,7 +83,7 @@ pnpm deploy       # quasar build + wrangler deploy
 Worker 執行期變數由 **Workers & Pages → RepRoute → Settings → Variables and Secrets** 管理。`wrangler.jsonc` 使用 `keep_vars: true`，並不再宣告 `AUTH_*` 的值，部署時保留後台一般變數；Worker Secrets 也不寫入版本控制。未來不要在 `vars` 加入後台管理的同名設定，否則明確宣告的值仍可能覆蓋後台。
 
 - `AUTH_ISSUER`、`AUTH_JWKS_URL`、`AUTH_AUDIENCE`、`AUTH_TOKEN_HEADER`：保護 `/api/me` 的執行期設定。缺少時仍拒絕存取，不因移除設定檔值而公開 API。
-- `GOOGLE_WEB_CLIENT_ID`：公開 Client ID，可用一般變數；Google Drive 連接尚待後續實作，本 PR 不會自動把 Worker 變數送到前端。
+- `GOOGLE_WEB_CLIENT_ID`：公開 Client ID，可用一般變數；Google Drive 連接時透過公開的 `/api/drive-config` 讀取此值；Google Cloud 需啟用 Drive API，並將 App 的來源加入 OAuth 用戶端的核准 JavaScript 來源。
 - `GOOGLE_WEB_CLIENT_SECRET`：若另有後端用途才需要，以 Secret 保存；目前瀏覽器授權流程不需要。不得加上前端公開前綴或放進 Quasar 的公開 build env。
 - 本機可複製 `.dev.vars.example` 為 `.dev.vars`，自行填入設定；`.dev.vars` 保持忽略，不提交。
 
