@@ -27,3 +27,26 @@ export function nextPlanDay(plan: TrainingPlan, history: readonly Workout[]) {
   if (index < 0) return { day: first };
   return { day: plan.days[(index + 1) % plan.days.length], previous: plan.days[index] };
 }
+
+/**
+ * 打開今日訓練時預選的課表：指定的課表優先，其次是最近完成訓練的課表，
+ * 都沒有就用清單第一份（最近更新）。
+ */
+export function defaultPlan(
+  plans: readonly TrainingPlan[],
+  history: readonly Workout[],
+  requestedId?: unknown,
+): TrainingPlan | undefined {
+  const requested = plans.find((plan) => plan.id === requestedId);
+  if (requested) return requested;
+  const [latest] = history
+    .filter(
+      (item) =>
+        item.status === 'completed' &&
+        item.deletedAt === undefined &&
+        !item.quick &&
+        plans.some((plan) => plan.id === item.planId),
+    )
+    .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
+  return plans.find((plan) => plan.id === latest?.planId) ?? plans[0];
+}

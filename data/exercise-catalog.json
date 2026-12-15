@@ -123,7 +123,7 @@
     "primaryMuscles": ["股四頭肌", "臀大肌"],
     "secondaryMuscles": [],
     "equipment": [[]],
-    "alternatives": ["goblet-squat", "barbell-squat"]
+    "alternatives": ["goblet-squat", "barbell-squat", "leg-press", "hack-squat"]
   },
   {
     "id": "goblet-squat",
@@ -133,7 +133,7 @@
     "primaryMuscles": ["股四頭肌", "臀大肌"],
     "secondaryMuscles": ["核心"],
     "equipment": [["dumbbell"], ["kettlebell"]],
-    "alternatives": ["bodyweight-squat", "barbell-squat"]
+    "alternatives": ["bodyweight-squat", "barbell-squat", "leg-press", "hack-squat"]
   },
   {
     "id": "barbell-squat",
@@ -146,7 +146,7 @@
       ["olympic-barbell", "weight-plate", "power-rack"],
       ["olympic-barbell", "weight-plate", "squat-rack"]
     ],
-    "alternatives": ["bodyweight-squat", "goblet-squat"]
+    "alternatives": ["bodyweight-squat", "goblet-squat", "leg-press", "hack-squat"]
   },
   {
     "id": "dumbbell-rdl",
@@ -217,6 +217,114 @@
     "name": "棒式",
     "nameEn": "Plank",
     "pattern": "核心穩定",
+    "primaryMuscles": ["核心"],
+    "secondaryMuscles": [],
+    "equipment": [[]],
+    "alternatives": []
+  },
+  {
+    "id": "leg-press",
+    "name": "坐姿腿推",
+    "nameEn": "Leg press",
+    "pattern": "蹲",
+    "primaryMuscles": ["股四頭肌", "臀大肌"],
+    "secondaryMuscles": ["腿後肌群"],
+    "equipment": [["leg-press"]],
+    "alternatives": ["hack-squat", "goblet-squat", "barbell-squat", "bodyweight-squat"]
+  },
+  {
+    "id": "hack-squat",
+    "name": "哈克深蹲",
+    "nameEn": "Hack squat",
+    "pattern": "蹲",
+    "primaryMuscles": ["股四頭肌", "臀大肌"],
+    "secondaryMuscles": ["腿後肌群"],
+    "equipment": [["hack-squat"]],
+    "alternatives": ["leg-press", "goblet-squat", "barbell-squat", "bodyweight-squat"]
+  },
+  {
+    "id": "lying-leg-curl",
+    "name": "俯臥腿彎舉",
+    "nameEn": "Lying leg curl",
+    "pattern": "膝屈",
+    "primaryMuscles": ["腿後肌群"],
+    "secondaryMuscles": ["小腿肌群"],
+    "equipment": [["lying-leg-curl"]],
+    "alternatives": ["seated-leg-curl"]
+  },
+  {
+    "id": "seated-leg-curl",
+    "name": "坐姿腿彎舉",
+    "nameEn": "Seated leg curl",
+    "pattern": "膝屈",
+    "primaryMuscles": ["腿後肌群"],
+    "secondaryMuscles": ["小腿肌群"],
+    "equipment": [["seated-leg-curl"]],
+    "alternatives": ["lying-leg-curl"]
+  },
+  {
+    "id": "leg-extension",
+    "name": "坐姿腿伸展",
+    "nameEn": "Leg extension",
+    "pattern": "膝伸",
+    "primaryMuscles": ["股四頭肌"],
+    "secondaryMuscles": [],
+    "equipment": [["leg-extension"]],
+    "alternatives": ["cable-leg-extension"]
+  },
+  {
+    "id": "cable-leg-extension",
+    "name": "滑輪腿伸展",
+    "nameEn": "Cable leg extension",
+    "pattern": "膝伸",
+    "primaryMuscles": ["股四頭肌"],
+    "secondaryMuscles": [],
+    "equipment": [
+      ["single-cable", "ankle-strap"],
+      ["functional-trainer", "ankle-strap"],
+      ["cable-crossover", "ankle-strap"]
+    ],
+    "alternatives": ["leg-extension"]
+  },
+  {
+    "id": "cable-kickback",
+    "name": "滑輪後踢腿",
+    "nameEn": "Cable glute kickback",
+    "pattern": "髖伸",
+    "primaryMuscles": ["臀大肌"],
+    "secondaryMuscles": ["腿後肌群"],
+    "equipment": [
+      ["single-cable", "ankle-strap"],
+      ["functional-trainer", "ankle-strap"],
+      ["cable-crossover", "ankle-strap"]
+    ],
+    "alternatives": ["machine-kickback", "glute-bridge"]
+  },
+  {
+    "id": "machine-kickback",
+    "name": "機械後踢腿",
+    "nameEn": "Machine glute kickback",
+    "pattern": "髖伸",
+    "primaryMuscles": ["臀大肌"],
+    "secondaryMuscles": ["腿後肌群"],
+    "equipment": [["glute-kickback-machine"]],
+    "alternatives": ["cable-kickback", "glute-bridge"]
+  },
+  {
+    "id": "glute-bridge",
+    "name": "臀橋",
+    "nameEn": "Glute bridge",
+    "pattern": "髖伸",
+    "primaryMuscles": ["臀大肌"],
+    "secondaryMuscles": ["腿後肌群"],
+    "equipment": [[]],
+    "alternatives": ["cable-kickback", "machine-kickback"]
+  },
+  {
+    "id": "crunch",
+    "name": "捲腹",
+    "nameEn": "Crunch",
+    "pattern": "軀幹屈曲",
     "primaryMuscles": ["核心"],
     "secondaryMuscles": [],
     "equipment": [[]],

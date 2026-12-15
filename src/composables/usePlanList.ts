@@ -7,6 +7,7 @@ import { listGyms } from '@/db/gyms';
 import type { Gym } from '@/types/domain';
 import { buildAutoPlan, type PlanGoal } from '@/utils/autoPlan';
 import { deletePlan, listPlans, PlanConflictError, savePlan } from '@/db/plans';
+import { buildStarterPlan } from '@/utils/starterPlan';
 import type { PlanMode, TrainingPlan } from '@/types/plan';
 
 /** 載入與管理本機課表。 */
@@ -47,6 +48,22 @@ export function usePlanList() {
     } catch {
       error.value = '無法產生課表，請確認器材清單與儲存空間後重試。';
       autoOpen.value = false;
+    } finally {
+      generating.value = false;
+    }
+  }
+
+  /** 一鍵加入內建課表，直接帶到今日訓練並選好。 */
+  async function addStarter() {
+    if (generating.value) return;
+    generating.value = true;
+    error.value = '';
+    try {
+      const saved = await savePlan(buildStarterPlan(), null);
+      $q.notify({ type: 'positive', message: `已加入「${saved.name}」` });
+      await router.push({ path: '/', query: { plan: saved.id } });
+    } catch {
+      error.value = '無法加入課表，請確認儲存空間後重試。';
     } finally {
       generating.value = false;
     }
@@ -111,5 +128,6 @@ export function usePlanList() {
     generating,
     openAuto,
     generate,
+    addStarter,
   };
 }

@@ -80,7 +80,7 @@ describe('替代動作', () => {
     const ids = substituteCandidates(exercise('goblet-squat'), exercises, undefined).map(
       (item) => item.id,
     );
-    expect(ids).toEqual(['barbell-squat', 'bodyweight-squat']);
+    expect(ids).toEqual(['barbell-squat', 'leg-press', 'hack-squat', 'bodyweight-squat']);
   });
 
   it('以肌群重疊排序，已完成的替換可以調整相近候選的順序', () => {

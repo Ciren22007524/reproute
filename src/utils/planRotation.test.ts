@@ -1,6 +1,6 @@
 /** 課表週期依目前順序與最近已完成紀錄循環。 */
 import { describe, expect, it } from 'vitest';
-import { nextPlanDay } from './planRotation';
+import { defaultPlan, nextPlanDay } from './planRotation';
 import { newPlan, newPlanDay, newPlanExercise } from './plans';
 import { newWorkout } from './workouts';
 
@@ -49,5 +49,23 @@ describe('課表週期', () => {
     plan.days = [days[1]!, days[2]!];
     expect(nextPlanDay(plan, [previous])).toEqual({ day: days[1] });
     expect(nextPlanDay(plan, []).day).toBe(days[1]);
+  });
+});
+
+describe('今日訓練預選課表', () => {
+  it('依序採用指定課表、最近完成的課表、清單第一份', () => {
+    const first = fixture().plan;
+    const { plan: second, days } = fixture();
+    const done = {
+      ...newWorkout(second, days[0]!.id, null),
+      status: 'completed' as const,
+      endedAt: 1,
+    };
+    const plans = [first, second];
+    expect(defaultPlan(plans, [done], first.id)).toBe(first);
+    expect(defaultPlan(plans, [done], '不存在')).toBe(second);
+    expect(defaultPlan([first], [done])).toBe(first);
+    expect(defaultPlan(plans, [{ ...done, deletedAt: 2 }])).toBe(first);
+    expect(defaultPlan([], [])).toBeUndefined();
   });
 });

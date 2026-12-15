@@ -9,6 +9,14 @@
         class="tap-target"
         @click="creating = true"
       />
+      <q-btn
+        label="加入 A／B／C 全身課表"
+        icon="bolt"
+        color="primary"
+        class="tap-target"
+        :loading="generating"
+        @click="addStarter"
+      />
       <q-btn label="依廠區產生課表" outline class="tap-target" @click="openAuto" />
       <q-btn
         to="/plans/exercises"
@@ -49,7 +57,7 @@
       v-else-if="!error"
       icon="event_note"
       title="還沒有課表"
-      description="新增單堂課表或多日課表，自行安排動作與每組目標。"
+      description="按「加入 A／B／C 全身課表」就能直接開練，或自行新增課表。"
     />
     <AutoPlanDialog v-model="autoOpen" :gyms="gyms" :busy="generating" @generate="generate" />
     <PlanCreateDialog v-model="creating" @create="create" />
@@ -74,5 +82,6 @@ const {
   generating,
   openAuto,
   generate,
+  addStarter,
 } = usePlanList();
 </script>
