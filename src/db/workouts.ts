@@ -2,12 +2,25 @@
 import { listExercises } from './exercises';
 import { db } from './index';
 import type { Workout } from '@/types/workout';
+import { gymAdjustments, type GymAdjustment } from '@/utils/gymAdjustments';
 import { newWorkout, workoutError, workoutSummary } from '@/utils/workouts';
 
 /** 另一個分頁已更新訓練，拒絕覆蓋。 */
 export class WorkoutConflictError extends Error {}
 /** 已有進行中的訓練，應先接續或放棄。 */
 export class ActiveWorkoutError extends Error {}
+/** 課表或廠區已更新，需重新顯示預覽。 */
+export class WorkoutPreviewConflictError extends Error {}
+
+/** 使用者確認時所看到的課表、廠區版本及替換結果。 */
+export interface WorkoutStartPreview {
+  /** 課表版本。 */
+  planVersion: number;
+  /** 選取廠區版本；未選廠區時為空。 */
+  gymVersion: number | null;
+  /** 預覽中列出的替換和無替代動作。 */
+  adjustments: GymAdjustment[];
+}
 
 /** 載入進行中訓練；重新整理可接續。 */
 export function getActiveWorkout(): Promise<Workout | undefined> {
@@ -31,15 +44,23 @@ export async function startWorkout(
   planId: string,
   dayId: string,
   gymId: string | null,
+  preview: WorkoutStartPreview,
 ): Promise<Workout> {
   return db.transaction('rw', db.workouts, db.plans, db.gyms, db.customExercises, async () => {
     if (await db.workouts.where('status').equals('active').first()) throw new ActiveWorkoutError();
     const plan = await db.plans.get(planId);
-    if (!plan || plan.deletedAt) throw new Error('課表已不存在，請重新載入。');
+    if (!plan || plan.deletedAt || plan.updatedAt !== preview.planVersion)
+      throw new WorkoutPreviewConflictError();
     const gym = gymId ? await db.gyms.get(gymId) : undefined;
-    if (gymId && !gym) throw new Error('廠區已不存在，請重新載入。');
+    if ((gymId && !gym) || (gym?.updatedAt ?? null) !== preview.gymVersion)
+      throw new WorkoutPreviewConflictError();
+    const day = plan.days.find((item) => item.id === dayId);
+    if (!day) throw new WorkoutPreviewConflictError();
     const catalog = new Map((await listExercises()).map((item) => [item.id, item]));
-    const workout = newWorkout(plan, dayId, gym ?? null, catalog);
+    const adjustments = gym ? gymAdjustments(day, catalog, gym.inventory) : [];
+    if (JSON.stringify(adjustments) !== JSON.stringify(preview.adjustments))
+      throw new WorkoutPreviewConflictError();
+    const workout = newWorkout(plan, dayId, gym ?? null, catalog, adjustments);
     await db.workouts.add(workout);
     return workout;
   });
