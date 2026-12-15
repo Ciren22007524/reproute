@@ -1,6 +1,6 @@
 /** 免登入訓練流程：選課表、保存每組、接續、結束與離開保護。 */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { onBeforeRouteLeave, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { listPlans } from '@/db/plans';
 import { listGyms } from '@/db/gyms';
@@ -21,7 +21,7 @@ import type { Workout, WorkoutSet } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
-import { nextPlanDay } from '@/utils/planRotation';
+import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
@@ -39,6 +39,7 @@ import {
 export function useWorkout() {
   const $q = useQuasar();
   const router = useRouter();
+  const route = useRoute();
   const plans = shallowRef<TrainingPlan[]>([]);
   const gyms = shallowRef<Gym[]>([]);
   const planId = ref<string | null>(null);
@@ -140,6 +141,8 @@ export function useWorkout() {
       catalog.value = items;
       plans.value = allPlans;
       gyms.value = allGyms;
+      // 已選好的課表不更動；第一次載入才自動選，訓練日由 planId 的 watch 帶出
+      planId.value ??= defaultPlan(allPlans, completed, route.query.plan)?.id ?? null;
       accept(active ?? null);
     } catch {
       error.value = '無法讀取本機資料，請確認瀏覽器可儲存資料後重試。';
