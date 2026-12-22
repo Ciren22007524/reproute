@@ -25,6 +25,7 @@ import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
+import { allSetsDone, restSeconds } from '@/utils/restTime';
 import { useRestTimer } from './useRestTimer';
 import {
   MAX_WORKOUT_SETS,
@@ -341,8 +342,11 @@ export function useWorkout() {
     error.value = workoutError(next) ?? '';
     if (error.value) return;
     workout.value = next;
-    if ((await persist()) && !set.completed) rest.start();
-    else if (set.completed) rest.stop();
+    const row = next.exercises.find((item) => item.sets.some((other) => other.id === setId));
+    // 整堂最後一組做完就不用再休息
+    if ((await persist()) && !set.completed && row && !allSetsDone(next))
+      rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)));
+    else rest.stop();
   }
   function finish() {
     if (!summary.value?.completed) {
