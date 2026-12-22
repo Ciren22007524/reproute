@@ -12,6 +12,8 @@ interface Env {
   AUTH_JWKS_URL: string;
   /** 這個服務的識別；Cloudflare Access 時填應用程式的 AUD tag */
   AUTH_AUDIENCE: string;
-  /** token 所在的標頭；Cloudflare Access 是 Cf-Access-Jwt-Assertion */
+  /** token 所在的標頭；Cloudflare Access 是 Cf-Access-Jwt-Assertion，auth-service 用 Authorization */
   AUTH_TOKEN_HEADER: string;
+  /** auth-service 註冊的純前端 client ID（公開值），前端登入用；沒設定時不顯示登入 */
+  AUTH_CLIENT_ID?: string;
 }

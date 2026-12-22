@@ -11,6 +11,16 @@ export interface CurrentUser {
   email: string;
 }
 
+/** GET /api/login-config 的回應：前端登入 auth-service 用的公開設定；沒設定時兩者皆為 null */
+export type LoginConfig =
+  | {
+      /** auth-service 的 issuer，例如 https://auth.cirenjhong.com */
+      issuer: string;
+      /** 在 auth-service 註冊的純前端 client ID */
+      clientId: string;
+    }
+  | { issuer: null; clientId: null };
+
 /** /api/* 驗證失敗時的回應 */
 export interface AuthErrorBody {
   error: 'unauthorized' | 'auth_not_configured';
