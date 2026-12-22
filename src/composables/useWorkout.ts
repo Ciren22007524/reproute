@@ -24,7 +24,7 @@ import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
-import { weightSuggestion } from '@/utils/trainingInsights';
+import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
 import {
   MAX_WORKOUT_SETS,
@@ -181,19 +181,27 @@ export function useWorkout() {
     } finally {
       busy.value = false;
     }
-    if (started) await rotateVariations(started);
+    if (started) await prepareStarted(started);
+  }
+  /** 開始後立刻帶入建議重量並儲存，使用者不必自己輸入。 */
+  async function fillSuggestedWeights(current: Workout) {
+    const filled = prefillWeights(current, history.value);
+    if (filled !== current) await apply(filled);
   }
 
   /**
-   * 開練時把長期停滯的動作換成變化式（規則見 utils/variationRotation.ts），
-   * 用一行通知說明並提供復原；開練後已經改過紀錄就不復原。
+   * 開練後一次處理：長期停滯的動作換成變化式（規則見 utils/variationRotation.ts），
+   * 再帶入建議重量；有輪替時用一行通知說明並提供復原，復原後仍保留帶入的重量。
    */
-  async function rotateVariations(started: Workout) {
+  async function prepareStarted(started: Workout) {
     if (workout.value !== started) return;
     const rotations = planRotations(started, history.value, catalogById.value, inventory.value);
+    const plain = prefillWeights(started, history.value);
+    const next = rotations.length
+      ? prefillWeights(applyRotations(started, rotations), history.value)
+      : plain;
+    if (next !== started && !(await apply(next))) return;
     if (!rotations.length) return;
-    const next = applyRotations(started, rotations);
-    if (!(await apply(next))) return;
     const names = rotations.map((item) => `${item.from.name}→${item.to.name}`).join('、');
     $q.notify({
       type: 'info',
@@ -209,7 +217,7 @@ export function useWorkout() {
               $q.notify({ message: '紀錄已經改過，無法復原', type: 'warning' });
               return;
             }
-            void apply({ ...workout.value, exercises: started.exercises }).then(
+            void apply({ ...workout.value, exercises: plain.exercises }).then(
               (ok) => ok && $q.notify({ message: '已復原', type: 'info' }),
             );
           },
@@ -221,8 +229,10 @@ export function useWorkout() {
     if (busy.value || workout.value) return;
     busy.value = true;
     error.value = '';
+    let started: Workout | null = null;
     try {
-      accept(await startQuickWorkout(exerciseId, gymId.value));
+      started = await startQuickWorkout(exerciseId, gymId.value);
+      accept(started);
     } catch (cause) {
       if (cause instanceof ActiveWorkoutError) {
         await load();
@@ -235,6 +245,7 @@ export function useWorkout() {
     } finally {
       busy.value = false;
     }
+    if (started) await fillSuggestedWeights(started);
   }
 
   async function addQuickExercise(exerciseId: string) {
@@ -246,7 +257,7 @@ export function useWorkout() {
       error.value = '每堂最多 500 組，無法再加入動作。';
       return;
     }
-    await apply(next);
+    await apply(prefillWeights(next, history.value));
   }
 
   function edit(

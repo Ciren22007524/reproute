@@ -7,7 +7,13 @@
     ></q-banner>
     <q-spinner v-if="loading" aria-label="載入紀錄中" />
     <template v-else-if="workout"
-      ><WorkoutSummary :workout="workout" />
+      ><WorkoutSummary
+        :workout="workout"
+        show-calories
+        :calories="calories"
+        :body-weight="bodyWeight"
+        @edit-body-weight="editBodyWeight"
+      />
       <WorkoutRecords v-if="records.length" :records="records" :gym-name="workout.gymName" />
       <q-banner v-else-if="recordsFailed" class="q-mb-sm"
         >無法比較個人紀錄，請重新載入後重試。</q-banner
@@ -35,6 +41,7 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import WorkoutRecords from '@/components/workout/WorkoutRecords.vue';
 import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
+import { useBodyWeight } from '@/composables/useBodyWeight';
 import { useWorkoutDetail } from '@/composables/useWorkoutDetail';
 const props = defineProps<{
   /** 訓練 id。 */
@@ -42,4 +49,5 @@ const props = defineProps<{
 }>();
 const { workout, records, recordsFailed, loading, error, reload, savingPlan, savePlan } =
   useWorkoutDetail(() => props.id);
+const { bodyWeight, calories, editBodyWeight } = useBodyWeight(workout);
 </script>

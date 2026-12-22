@@ -21,6 +21,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
       {
+        path: 'auth/callback',
+        component: () => import('@/pages/AuthCallbackPage.vue'),
+        meta: { title: '登入' },
+      },
+      {
         path: 'backup',
         component: () => import('@/pages/BackupPage.vue'),
         meta: { title: '備份與還原', back: true },

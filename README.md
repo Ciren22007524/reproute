@@ -18,10 +18,11 @@
 | v0.1 | 本機訓練紀錄：各組重量、次數、秒數、RIR／RPE，歷史快照                            | ✅ 已完成 |
 | v0.1 | 完整資料 JSON 備份／還原                                                          | ✅ 已完成 |
 | v0.1 | Google Drive 手動備份／還原（需設定公開 OAuth Client ID）                         | ✅ 已完成 |
-| v0.1 | 改用 [auth-service](https://github.com/Ciren22007524/auth-service) 標準 OIDC 登入 | 規劃中    |
+| v0.1 | 改用 [auth-service](https://github.com/Ciren22007524/auth-service) 標準 OIDC 登入 | ✅ 已完成 |
 | v0.2 | **器材被占用時一鍵自動重排或換成替代動作（核心功能）**                            | ✅ 已完成 |
 | v0.3 | 依同動作歷史建議重量、組間倒數、訓練趨勢                                          | ✅ 已完成 |
 | v0.4 | 依廠區器材自動產生可編輯課表                                                      | ✅ 已完成 |
+| v0.4 | 訓練熱量粗估（輸入一次體重）                                                      | ✅ 已完成 |
 | 選配 | 依個人回報比較廠區器材占用的時段                                                  | ✅ 已完成 |
 
 所有資料先存在手機的 IndexedDB，沒有網路、不登入也能完整使用；雲端功能之後依功能個別授權。決策見 [docs/decisions.md](docs/decisions.md)。
@@ -63,6 +64,23 @@ pnpm deploy       # quasar build + wrangler deploy
 ```
 
 本機功能不需應用程式登入。若正式網域仍套用 Cloudflare Access，瀏覽器會先被部署端攔截，需使用者在 Zero Trust 後台調整 RepRoute 正式網域的規則；本次程式不會自動取消遠端防護，預覽站可保留 Access。自家雲端 API 仍須驗證身分，不能因本機免登入而公開雲端資料。
+
+### 自家雲端登入（auth-service）
+
+右上選單的「登入自家雲端」走 auth-service 的標準 OIDC（Authorization Code + PKCE，純前端 client）。沒設定 `AUTH_CLIENT_ID` 時不顯示登入，本機功能照常使用。
+
+1. 到 auth-service 的「註冊子系統」：類型選「純前端」，回呼網址填 `https://<RepRoute 網域>/auth/callback`（本機可再加 `http://localhost:8787/auth/callback`），scope 勾 `openid`、`email`、`api`
+2. Cloudflare → Workers → `reproute` → Settings → Variables and Secrets，設定（都是公開值，不是 Secret）：
+
+   | 變數                | 值                                      |
+   | ------------------- | --------------------------------------- |
+   | `AUTH_ISSUER`       | `https://auth.cirenjhong.com`           |
+   | `AUTH_JWKS_URL`     | `https://auth.cirenjhong.com/oidc/jwks` |
+   | `AUTH_AUDIENCE`     | 註冊得到的 client ID                    |
+   | `AUTH_CLIENT_ID`    | 同上                                    |
+   | `AUTH_TOKEN_HEADER` | `Authorization`                         |
+
+3. 重新部署後，選單出現「登入自家雲端」。登入只保存在這個分頁（`sessionStorage`），關掉分頁或 token 到期就要重新登入；之後的雲端同步會用這個身分。
 
 ## 本機使用
 
