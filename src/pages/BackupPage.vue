@@ -35,6 +35,31 @@
         />
       </div>
     </q-expansion-item>
+    <q-expansion-item v-if="cloudAvailable" label="自家雲端備份" icon="cloud_sync" class="q-mb-md">
+      <div class="q-py-sm">
+        {{
+          cloudUser
+            ? `以 ${cloudUser.email || '目前帳號'} 保存一份，再次備份會取代上一份。`
+            : '按下按鈕會先登入自家雲端，回來後再按一次。每個帳號保存一份，再次備份會取代上一份。'
+        }}
+      </div>
+      <div class="row q-gutter-sm q-pb-sm">
+        <q-btn
+          outline
+          label="備份至自家雲端"
+          class="tap-target"
+          :disable="busy"
+          @click="cloud('upload')"
+        />
+        <q-btn
+          outline
+          label="預覽雲端備份"
+          class="tap-target"
+          :disable="busy"
+          @click="cloud('restore')"
+        />
+      </div>
+    </q-expansion-item>
     <div class="text-h6 q-mb-sm">還原完整備份</div>
     <div class="q-mb-md">
       還原會新增副本，不覆蓋或清除原有資料。檔案最多 10
@@ -91,5 +116,8 @@ const {
   driveClientId,
   driveStatus,
   drive,
+  cloudAvailable,
+  cloudUser,
+  cloud,
 } = useBackup();
 </script>

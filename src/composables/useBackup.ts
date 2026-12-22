@@ -1,4 +1,4 @@
-/** 完整備份檔案操作與預覽，可選用 Google Drive 備份。 */
+/** 完整備份檔案操作與預覽，可選用 Google Drive 或自家雲端備份。 */
 import { onMounted, ref, shallowRef } from 'vue';
 import { exportFile, useQuasar } from 'quasar';
 import { BackupActiveWorkoutError, exportBackup, importBackup } from '@/db/backup';
@@ -9,6 +9,21 @@ import {
   uploadDriveBackup,
 } from '@/utils/driveBackup';
 import { MAX_BACKUP_BYTES, parseBackup, type AppBackup } from '@/utils/backup';
+import {
+  CloudBackupError,
+  loadCloudBackup,
+  uploadCloudBackup,
+  type CloudBackupErrorCode,
+} from '@/utils/cloudBackup';
+import { useLogin } from '@/composables/useLogin';
+
+const CLOUD_ERRORS: Record<CloudBackupErrorCode, string> = {
+  unauthorized: '登入已過期，請再按一次重新登入。',
+  not_configured: '自家雲端備份尚未設定，請改用下載或 Google Drive。',
+  too_large: '備份超過雲端上限（約 1.9 MB），請改用下載或 Google Drive。',
+  not_found: '自家雲端還沒有備份。',
+  failed: '自家雲端操作未完成，請確認網路後重試。',
+};
 
 /** 提供下載、選檔預覽及新增副本還原。 */
 export function useBackup() {
@@ -19,6 +34,7 @@ export function useBackup() {
   const error = ref('');
   const driveClientId = ref('');
   const driveStatus = ref('正在檢查 Google Drive 設定…');
+  const login = useLogin();
 
   async function prepareDrive() {
     try {
@@ -60,6 +76,45 @@ export function useBackup() {
       }
     } catch {
       error.value = 'Google Drive 操作未完成，請確認網路、授權與備份格式後重試。';
+    } finally {
+      busy.value = false;
+    }
+  }
+  /** 自家雲端備份；沒登入或登入過期時直接導去登入，回來後再按一次即可。 */
+  async function cloud(mode: 'upload' | 'restore') {
+    if (busy.value) return;
+    const token = login.accessToken();
+    if (!token) {
+      try {
+        await login.login('/backup');
+      } catch {
+        error.value = '無法連到登入服務，請確認網路後再試。';
+      }
+      return;
+    }
+    busy.value = true;
+    error.value = '';
+    if (mode === 'restore') {
+      file.value = null;
+      preview.value = null;
+    }
+    try {
+      if (mode === 'upload') {
+        const json = JSON.stringify(await exportBackup());
+        parseBackup(json);
+        await uploadCloudBackup(token, json);
+        $q.notify({ type: 'positive', message: '完整備份已存到自家雲端' });
+      } else {
+        const json = await loadCloudBackup(token);
+        if (json === null) error.value = CLOUD_ERRORS.not_found;
+        else preview.value = parseBackup(json);
+      }
+    } catch (cause) {
+      if (cause instanceof CloudBackupError) {
+        // token 被拒就清掉，下一次按鈕會重新登入
+        if (cause.code === 'unauthorized') login.logout();
+        error.value = CLOUD_ERRORS[cause.code];
+      } else error.value = '自家雲端的備份無法讀取，請確認版本與內容相容。';
     } finally {
       busy.value = false;
     }
@@ -130,5 +185,8 @@ export function useBackup() {
     driveClientId,
     driveStatus,
     drive,
+    cloudAvailable: login.available,
+    cloudUser: login.user,
+    cloud,
   };
 }
