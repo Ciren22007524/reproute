@@ -6,6 +6,7 @@
  */
 import { Hono } from 'hono';
 import type { LoginConfig } from '../shared/auth';
+import type { CloudBackupResponse } from '../shared/backup';
 import { requireAuth, type AuthMiddlewareOptions } from './auth/middleware';
 import { isBackupJson, MAX_BACKUP_BYTES, readBackup, writeBackup } from './backup';
 
@@ -37,7 +38,10 @@ export function createApp(authOptions: AuthMiddlewareOptions = {}) {
         if (!db) return c.json({ error: 'storage_not_configured' }, 503);
         const backup = await readBackup(db, c.var.user.id);
         if (!backup) return c.json({ error: 'not_found' }, 404);
-        return c.json({ updatedAt: backup.updatedAt, backup: JSON.parse(backup.data) as unknown });
+        return c.json<CloudBackupResponse>({
+          updatedAt: backup.updatedAt,
+          backup: JSON.parse(backup.data) as unknown,
+        });
       })
       // 需要登入：上傳並覆蓋自己的雲端備份
       .put('/backup', auth, async (c) => {

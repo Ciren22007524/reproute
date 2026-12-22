@@ -3,8 +3,10 @@
  * 使用者只用 JWT 的 sub 區分，路由不接受由前端指定的使用者 id。
  */
 
-/** 單份備份上限（位元組）；D1 單一值最大約 2 MB，留一點餘裕。 */
-export const MAX_BACKUP_BYTES = 1_900_000;
+import { CLOUD_BACKUP_MAX_BYTES } from '../shared/backup';
+
+/** 單份備份上限（位元組），與前端共用。 */
+export const MAX_BACKUP_BYTES = CLOUD_BACKUP_MAX_BYTES;
 
 /** 讀到的雲端備份。 */
 export interface StoredBackup {
