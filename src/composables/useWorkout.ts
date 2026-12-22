@@ -23,7 +23,7 @@ import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
-import { weightSuggestion } from '@/utils/trainingInsights';
+import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useRestTimer } from './useRestTimer';
 import {
   MAX_WORKOUT_SETS,
@@ -158,14 +158,14 @@ export function useWorkout() {
     if (!plan || !day || busy.value || (gymId.value && !gym)) return;
     busy.value = true;
     error.value = '';
+    let started: Workout | null = null;
     try {
-      accept(
-        await startWorkout(plan.id, day.id, gym?.id ?? null, {
-          planVersion: plan.updatedAt,
-          gymVersion: gym?.updatedAt ?? null,
-          adjustments: adjustments.value,
-        }),
-      );
+      started = await startWorkout(plan.id, day.id, gym?.id ?? null, {
+        planVersion: plan.updatedAt,
+        gymVersion: gym?.updatedAt ?? null,
+        adjustments: adjustments.value,
+      });
+      accept(started);
     } catch (cause) {
       if (cause instanceof ActiveWorkoutError) {
         await load();
@@ -180,13 +180,21 @@ export function useWorkout() {
     } finally {
       busy.value = false;
     }
+    if (started) await fillSuggestedWeights(started);
+  }
+  /** 開始後立刻帶入建議重量並儲存，使用者不必自己輸入。 */
+  async function fillSuggestedWeights(current: Workout) {
+    const filled = prefillWeights(current, history.value);
+    if (filled !== current) await apply(filled);
   }
   async function startQuick(exerciseId: string) {
     if (busy.value || workout.value) return;
     busy.value = true;
     error.value = '';
+    let started: Workout | null = null;
     try {
-      accept(await startQuickWorkout(exerciseId, gymId.value));
+      started = await startQuickWorkout(exerciseId, gymId.value);
+      accept(started);
     } catch (cause) {
       if (cause instanceof ActiveWorkoutError) {
         await load();
@@ -199,6 +207,7 @@ export function useWorkout() {
     } finally {
       busy.value = false;
     }
+    if (started) await fillSuggestedWeights(started);
   }
 
   async function addQuickExercise(exerciseId: string) {
@@ -210,7 +219,7 @@ export function useWorkout() {
       error.value = '每堂最多 500 組，無法再加入動作。';
       return;
     }
-    await apply(next);
+    await apply(prefillWeights(next, history.value));
   }
 
   function edit(
