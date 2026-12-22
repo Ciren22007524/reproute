@@ -56,15 +56,33 @@ function readyForIncrease(row: WorkoutExercise, target: number, weight: number):
   );
 }
 
-/** 以兩堂同重量、全組達標且有餘力作為加重條件。 */
-export function weightSuggestion(
+/** 一個動作的重量建議：畫面顯示的說明，以及可以直接帶入各組的重量。 */
+export interface LoadSuggestion {
+  /** 顯示在動作下方的說明；沒有建議時為空字串。 */
+  text: string;
+  /** 建議帶入的重量；沒有可用的歷史時為 null。 */
+  weightKg: number | null;
+}
+
+/** 無條件捨去到 0.1 kg，避免建議超過計算值。 */
+function floorTenth(value: number): number {
+  return Math.floor(value * 10 + 1e-9) / 10;
+}
+
+/**
+ * 依同廠區、同動作的歷史建議重量：
+ * 近兩堂同重量全組達標且有餘力時加重約 2.5%；最近三堂估算強度沒有進步時減量至約九成；
+ * 其他情況依上次表現估算維持或降低的重量。
+ */
+export function loadSuggestion(
   row: WorkoutExercise,
   history: readonly Workout[],
   gymId: string | null,
-): string {
-  if (row.targetUnit !== 'reps' || row.sets[0]?.completed) return '';
-  const [latest, previous] = history
-    .filter((workout) => workout.gymId === gymId)
+): LoadSuggestion {
+  const none = { text: '', weightKg: null };
+  if (row.targetUnit !== 'reps' || row.sets[0]?.completed) return none;
+  const sameGym = history.filter((workout) => workout.gymId === gymId);
+  const [latest, previous] = sameGym
     .map((workout) =>
       workout.exercises.find(
         (item) =>
@@ -76,26 +94,70 @@ export function weightSuggestion(
     .filter((item) => item !== undefined);
 
   const set = latest?.sets.find(loadedSet);
-  if (!set || !latest) return '';
+  if (!set || !latest) return none;
   const last = `上次 ${set.weightKg} kg × ${set.actual} 次`;
-  if (set.actual > 12 || row.target > 12) return last;
+  if (set.actual > 12 || row.target > 12) return { text: last, weightKg: set.weightKg };
 
   if (
     previous &&
     readyForIncrease(latest, row.target, set.weightKg) &&
     readyForIncrease(previous, row.target, set.weightKg)
   ) {
-    const increased = Math.floor(set.weightKg * 1.025 * 10 + 1e-9) / 10;
+    const increased = floorTenth(set.weightKg * 1.025);
     if (increased > set.weightKg)
-      return `${last}・建議加至約 ${increased} kg（近兩堂全組達標，仍有至少 2 次餘力）`;
+      return {
+        text: `${last}・建議加至約 ${increased} kg（近兩堂全組達標，仍有至少 2 次餘力）`,
+        weightKg: increased,
+      };
+  }
+  // 停滯時先減量一堂讓身體恢復，比繼續硬推同重量更容易再進步
+  if (hasTrainingPlateau(trainingTrend(sameGym, row.exerciseId))) {
+    const deload = floorTenth(set.weightKg * 0.9);
+    if (deload > 0 && deload < set.weightKg)
+      return {
+        text: `${last}・近三堂沒有進步，這次減量至約 ${deload} kg（約九成），下次再回到原重量`,
+        weightKg: deload,
+      };
   }
   const estimate =
     set.weightKg * (1 + (set.actual + Math.min(4, Math.max(0, reserve(set) ?? 0))) / 30);
-  const rawWeight = Math.min(set.weightKg, estimate / (1 + (row.target + 2) / 30));
-  const suggested = Math.floor(rawWeight * 10 + 1e-9) / 10;
+  const suggested = floorTenth(Math.min(set.weightKg, estimate / (1 + (row.target + 2) / 30)));
   if (suggested > 0 && suggested < set.weightKg)
-    return `${last}・建議約 ${suggested} kg，依目標次數與約 2 次餘力調整`;
-  return `${last}・建議維持重量，依器材調整`;
+    return {
+      text: `${last}・建議約 ${suggested} kg，依目標次數與約 2 次餘力調整`,
+      weightKg: suggested,
+    };
+  return { text: `${last}・建議維持重量，依器材調整`, weightKg: set.weightKg };
+}
+
+/** 只要說明文字時使用，例如顯示在動作下方。 */
+export function weightSuggestion(
+  row: WorkoutExercise,
+  history: readonly Workout[],
+  gymId: string | null,
+): string {
+  return loadSuggestion(row, history, gymId).text;
+}
+
+/**
+ * 把建議重量帶入還沒完成、也還沒填重量的組，使用者不必自己算或輸入；
+ * 已填的重量一律不覆蓋。沒有任何變更時回傳原物件。
+ */
+export function prefillWeights(workout: Workout, history: readonly Workout[]): Workout {
+  let changed = false;
+  const exercises = workout.exercises.map((row) => {
+    const { weightKg } = loadSuggestion(row, history, workout.gymId);
+    if (weightKg === null || !row.sets.some((set) => !set.completed && set.weightKg === null))
+      return row;
+    changed = true;
+    return {
+      ...row,
+      sets: row.sets.map((set) =>
+        !set.completed && set.weightKg === null ? { ...set, weightKg } : set,
+      ),
+    };
+  });
+  return changed ? { ...workout, exercises } : workout;
 }
 
 /** 以最近同廠區的四堂比較，最近三堂都未超過起始表現才顯示停滯提示。 */
