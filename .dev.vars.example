@@ -4,3 +4,7 @@ AUTH_ISSUER=
 AUTH_JWKS_URL=
 AUTH_AUDIENCE=
 AUTH_TOKEN_HEADER=Cf-Access-Jwt-Assertion
+# auth-service 純前端 client ID（公開值）；設定後前端顯示「登入」。用 auth-service 時：
+# AUTH_ISSUER=https://auth.cirenjhong.com、AUTH_JWKS_URL=https://auth.cirenjhong.com/oidc/jwks、
+# AUTH_AUDIENCE 與 AUTH_CLIENT_ID 都填 client ID、AUTH_TOKEN_HEADER=Authorization
+AUTH_CLIENT_ID=
