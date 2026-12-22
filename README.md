@@ -95,7 +95,7 @@ pnpm deploy       # quasar build + wrangler deploy
 | `GET /api/backup` | 讀回自己的備份：`{ updatedAt, backup }`；沒有時 `404 not_found`                                                                         |
 | `PUT /api/backup` | 本文是 `reproute-backup` 格式的 JSON，上限約 1.9 MB；格式不對 `400 invalid_backup`、太大 `413 backup_too_large`；成功回 `{ updatedAt }` |
 
-兩個端點都需要登入（`AUTH_*` 設定），使用者只以 token 的 `sub` 區分。
+兩個端點都需要登入（`AUTH_*` 設定），使用者只以 token 的 `sub` 區分。設定完成後，「備份與還原」頁會出現「自家雲端備份」（見 [docs/backup.md](docs/backup.md)）。
 
 ## 本機使用
 
