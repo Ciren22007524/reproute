@@ -55,6 +55,7 @@ PR #8（舊版登入串接）已於 2026-11-30 關閉：它呼叫 auth-service �
 - 完整資料 JSON 備份／還原：已合併（PR #13），格式見 `docs/backup.md`；Google Drive 授權與備份待設定。
 - v0.2 器材被占用（PR #19）：每個需要器材的動作有「器材被占用」按鈕，一鍵由 App 自動往後排（先做不同肌群）或在最後一個動作時換成替代動作，可復原；歷史顯示原本的動作。規則與限制見 `docs/workouts.md`。108 個測試及 iPhone 13 尺寸實測往後排、復原、替換、重新整理保存通過。
 - 自動帶入重量（`feature-auto-fill-weights`）：開始訓練時把建議重量填入還沒填的組，停滯時減量至約九成；規則見 `docs/training-tools.md`。
+- 熱量估算（`feature-calorie-estimate`）：已完成的紀錄輸入一次體重後顯示 MET 3.5 粗估；規則見 `docs/training-tools.md`。
 - v0.3 重量建議、組間休息計時、訓練趨勢，以及自動排課、Drive 備份、占用時段回顧已實作於功能分支，待合併與正式驗收。操作見 `docs/training-tools.md`。
 
 ## 待處理
