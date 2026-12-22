@@ -1,6 +1,6 @@
 # RepRoute 進度與交接
 
-> 更新：2026-12-15。每次工作告一段落時更新這份文件；新的 session 先讀這份和 `AGENTS.md`（Claude Code 與 Codex 共用的規則）。
+> 更新：2026-12-22。每次工作告一段落時更新這份文件；新的 session 先讀這份和 `AGENTS.md`（Claude Code 與 Codex 共用的規則）。
 
 **目前已合併：廠區器材清點、JSON 匯出／匯入、動作資料庫、雙模式課表、免登入訓練紀錄（PR #12）與完整備份還原（PR #13）。v0.2 器材被占用一鍵處理已合併（PR #19）。** 正式部署結果尚未確認。登入串接 PR #8 已關閉（見「下一步 1」）。
 
@@ -16,7 +16,7 @@
 | --------------- | ----------------------------------------------------------------------------------------------------- |
 | 正式網址        | `https://reproute.ciren22007524.workers.dev`                                                          |
 | 自動部署        | Cloudflare Workers Builds 連接本 repo，合併到 `main` 就部署                                           |
-| 登入            | Cloudflare Access（Google 登入，Scope All traffic，policy `only-me`）                                 |
+| 登入            | 選用：右上選單「登入自家雲端」走 auth-service OIDC；需在 Cloudflare 設定 `AUTH_*` 變數（見 README）   |
 | `main` 分支保護 | 需要 PR、禁止 force push 與刪除、approvals 0                                                          |
 | PR 預覽建置     | 每個 PR 的 Workers Builds 都失敗（只改文件的 PR 也一樣），原因尚未取得；程式檢查以 CI 的 `check` 為準 |
 | 開發環境        | `.devcontainer/` 支援 GitHub Codespaces                                                               |
@@ -43,7 +43,7 @@ README 已加入「路線圖」（2026-12-01），列出已完成與規劃中的
 
 本機清點、課表與訓練紀錄免登入；不再先切換全站登入，也不等待 D1。Google Drive 需獨立檔案授權；iCloud Drive 先以系統檔案選擇器備份；自家雲端服務才透過 auth-service。
 
-PR #8（舊版登入串接）已於 2026-11-30 關閉：它呼叫 auth-service 已移除的 `/authorize`、`/token`、`/logout`。之後依 auth-service 的 `docs/reproute-integration.md` 以標準 OIDC 重做。既有 `/api/me` 仍維持 JWT 驗證，但 App 啟動不再呼叫它。正式 Cloudflare Access 設定未由程式變更：若正式站仍受 Access 保護，需使用者在後台調整，程式本身已不要求本機登入。
+PR #8（舊版登入串接）已於 2026-11-30 關閉。標準 OIDC 登入已在 `feature-oidc-login` 重做：純前端 client + PKCE，token 只在 `sessionStorage`，Worker 用 auth-service 的 JWKS 驗證 `Authorization` 標頭的 JWT；正式啟用需使用者在 auth-service 註冊 client 並設定 Cloudflare 變數（README「自家雲端登入」）。既有 `/api/me` 仍維持 JWT 驗證，但 App 啟動不再呼叫它。正式 Cloudflare Access 設定未由程式變更：若正式站仍受 Access 保護，需使用者在後台調整，程式本身已不要求本機登入。
 
 ### 2. 之後的功能（依 `docs/requirements.md` 開發階段）
 
