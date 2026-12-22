@@ -1,4 +1,5 @@
 /** 免登入訓練流程：選課表、保存每組、接續、結束與離開保護。 */
+import { applyRotations, planRotations, ROTATION_SESSIONS } from '@/utils/variationRotation';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
@@ -180,12 +181,49 @@ export function useWorkout() {
     } finally {
       busy.value = false;
     }
-    if (started) await fillSuggestedWeights(started);
+    if (started) await prepareStarted(started);
   }
   /** 開始後立刻帶入建議重量並儲存，使用者不必自己輸入。 */
   async function fillSuggestedWeights(current: Workout) {
     const filled = prefillWeights(current, history.value);
     if (filled !== current) await apply(filled);
+  }
+
+  /**
+   * 開練後一次處理：長期停滯的動作換成變化式（規則見 utils/variationRotation.ts），
+   * 再帶入建議重量；有輪替時用一行通知說明並提供復原，復原後仍保留帶入的重量。
+   */
+  async function prepareStarted(started: Workout) {
+    if (workout.value !== started) return;
+    const rotations = planRotations(started, history.value, catalogById.value, inventory.value);
+    const plain = prefillWeights(started, history.value);
+    const next = rotations.length
+      ? prefillWeights(applyRotations(started, rotations), history.value)
+      : plain;
+    if (next !== started && !(await apply(next))) return;
+    if (!rotations.length) return;
+    const names = rotations.map((item) => `${item.from.name}→${item.to.name}`).join('、');
+    $q.notify({
+      type: 'info',
+      message: `近六堂沒有進步，今天換成變化式：${names}（${ROTATION_SESSIONS} 堂後換回）`,
+      timeout: 8000,
+      actions: [
+        {
+          label: '復原',
+          color: 'white',
+          handler: () => {
+            if (workout.value?.id !== next.id) return;
+            if (JSON.stringify(workout.value.exercises) !== JSON.stringify(next.exercises)) {
+              $q.notify({ message: '紀錄已經改過，無法復原', type: 'warning' });
+              return;
+            }
+            void apply({ ...workout.value, exercises: plain.exercises }).then(
+              (ok) => ok && $q.notify({ message: '已復原', type: 'info' }),
+            );
+          },
+        },
+      ],
+    });
   }
   async function startQuick(exerciseId: string) {
     if (busy.value || workout.value) return;
