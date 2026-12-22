@@ -16,7 +16,7 @@
 | --------------- | ----------------------------------------------------------------------------------------------------- |
 | 正式網址        | `https://reproute.ciren22007524.workers.dev`                                                          |
 | 自動部署        | Cloudflare Workers Builds 連接本 repo，合併到 `main` 就部署                                           |
-| 登入            | Cloudflare Access（Google 登入，Scope All traffic，policy `only-me`）                                 |
+| 登入            | 選用：右上選單「登入自家雲端」走 auth-service OIDC；需在 Cloudflare 設定 `AUTH_*` 變數（見 README）   |
 | `main` 分支保護 | 需要 PR、禁止 force push 與刪除、approvals 0                                                          |
 | PR 預覽建置     | 每個 PR 的 Workers Builds 都失敗（只改文件的 PR 也一樣），原因尚未取得；程式檢查以 CI 的 `check` 為準 |
 | 開發環境        | `.devcontainer/` 支援 GitHub Codespaces                                                               |
@@ -43,7 +43,7 @@ README 已加入「路線圖」（2026-12-01），列出已完成與規劃中的
 
 本機清點、課表與訓練紀錄免登入；不再先切換全站登入，也不等待 D1。Google Drive 需獨立檔案授權；iCloud Drive 先以系統檔案選擇器備份；自家雲端服務才透過 auth-service。
 
-PR #8（舊版登入串接）已於 2026-11-30 關閉：它呼叫 auth-service 已移除的 `/authorize`、`/token`、`/logout`。之後依 auth-service 的 `docs/reproute-integration.md` 以標準 OIDC 重做。既有 `/api/me` 仍維持 JWT 驗證，但 App 啟動不再呼叫它。正式 Cloudflare Access 設定未由程式變更：若正式站仍受 Access 保護，需使用者在後台調整，程式本身已不要求本機登入。
+PR #8（舊版登入串接）已於 2026-11-30 關閉。標準 OIDC 登入已在 `feature-oidc-login` 重做：純前端 client + PKCE，token 只在 `sessionStorage`，Worker 用 auth-service 的 JWKS 驗證 `Authorization` 標頭的 JWT；正式啟用需使用者在 auth-service 註冊 client 並設定 Cloudflare 變數（README「自家雲端登入」）。既有 `/api/me` 仍維持 JWT 驗證，但 App 啟動不再呼叫它。正式 Cloudflare Access 設定未由程式變更：若正式站仍受 Access 保護，需使用者在後台調整，程式本身已不要求本機登入。
 
 ### 2. 之後的功能（依 `docs/requirements.md` 開發階段）
 
@@ -54,6 +54,9 @@ PR #8（舊版登入串接）已於 2026-11-30 關閉：它呼叫 auth-service �
 - 本機訓練：PR #12 已實作開始、儲存各組重量／次數／秒數／RIR／RPE、接續、結束與歷史快照，75 個測試與手機完整流程、雙分頁及儲存失敗測試通過。已合併（PR #12）。
 - 完整資料 JSON 備份／還原：已合併（PR #13），格式見 `docs/backup.md`；Google Drive 授權與備份待設定。
 - v0.2 器材被占用（PR #19）：每個需要器材的動作有「器材被占用」按鈕，一鍵由 App 自動往後排（先做不同肌群）或在最後一個動作時換成替代動作，可復原；歷史顯示原本的動作。規則與限制見 `docs/workouts.md`。108 個測試及 iPhone 13 尺寸實測往後排、復原、替換、重新整理保存通過。
+- 自動帶入重量（`feature-auto-fill-weights`）：開始訓練時把建議重量填入還沒填的組，停滯時減量至約九成；規則見 `docs/training-tools.md`。
+- 熱量估算（`feature-calorie-estimate`）：已完成的紀錄輸入一次體重後顯示 MET 3.5 粗估；規則見 `docs/training-tools.md`。
+- 變化式輪替（`feature-variation-rotation`）：同廠區連續六堂沒進步，開練時自動換成變化式三堂再換回；規則見 `docs/training-tools.md`。
 - 雲端備份 API（`feature-cloud-backup-api`）：`GET`／`PUT /api/backup`，每位使用者在 D1 存一份完整備份；需使用者建立 D1 並填 `database_id`（README「雲端備份的 D1」）。前端按鈕等登入 PR 合併後再接。
 - v0.3 重量建議、組間休息計時、訓練趨勢，以及自動排課、Drive 備份、占用時段回顧已實作於功能分支，待合併與正式驗收。操作見 `docs/training-tools.md`。
 
