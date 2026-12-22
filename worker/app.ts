@@ -6,6 +6,7 @@
  */
 import { Hono } from 'hono';
 import { requireAuth, type AuthMiddlewareOptions } from './auth/middleware';
+import { isBackupJson, MAX_BACKUP_BYTES, readBackup, writeBackup } from './backup';
 
 export function createApp(authOptions: AuthMiddlewareOptions = {}) {
   const auth = requireAuth(authOptions);
@@ -20,6 +21,29 @@ export function createApp(authOptions: AuthMiddlewareOptions = {}) {
       )
       // 需要登入：目前的使用者
       .get('/me', auth, (c) => c.json(c.var.user))
+      // 需要登入：讀取自己的雲端備份
+      .get('/backup', auth, async (c) => {
+        const db = c.env?.DB;
+        if (!db) return c.json({ error: 'storage_not_configured' }, 503);
+        const backup = await readBackup(db, c.var.user.id);
+        if (!backup) return c.json({ error: 'not_found' }, 404);
+        return c.json({ updatedAt: backup.updatedAt, backup: JSON.parse(backup.data) as unknown });
+      })
+      // 需要登入：上傳並覆蓋自己的雲端備份
+      .put('/backup', auth, async (c) => {
+        const db = c.env?.DB;
+        if (!db) return c.json({ error: 'storage_not_configured' }, 503);
+        // 先看宣告的長度，太大就不讀內容
+        if (Number(c.req.header('content-length') ?? 0) > MAX_BACKUP_BYTES)
+          return c.json({ error: 'backup_too_large' }, 413);
+        const text = await c.req.text();
+        if (new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES)
+          return c.json({ error: 'backup_too_large' }, 413);
+        if (!isBackupJson(text)) return c.json({ error: 'invalid_backup' }, 400);
+        const updatedAt = Date.now();
+        await writeBackup(db, c.var.user.id, text, updatedAt);
+        return c.json({ updatedAt });
+      })
   );
 }
 

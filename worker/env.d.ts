@@ -2,6 +2,8 @@
 // 執行期變數在 Cloudflare 後台設定；此處只定義型別，不含實際值。
 interface Env {
   ASSETS: Fetcher;
+  /** 雲端備份的 D1（migrations/）；沒綁定時 /api/backup 回 503。 */
+  DB?: D1Database;
   /** Google Drive 的公開網頁 OAuth Client ID。 */
   GOOGLE_WEB_CLIENT_ID?: string;
 
