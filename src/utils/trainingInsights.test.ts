@@ -6,7 +6,14 @@ import { buildAutoPlan } from './autoPlan';
 import { canPerform } from './exercises';
 import { gymTraffic } from './gymTraffic';
 import { newPlan, newPlanExercise, planError } from './plans';
-import { hasTrainingPlateau, trainingTrend, weightSuggestion } from './trainingInsights';
+import {
+  hasTrainingPlateau,
+  loadSuggestion,
+  prefillWeights,
+  trainingTrend,
+  weightSuggestion,
+} from './trainingInsights';
+import type { Workout } from '../types/workout';
 import { newWorkout } from './workouts';
 
 const gym: Gym = {
@@ -92,5 +99,54 @@ describe('本機訓練工具', () => {
       }
     }
     expect(buildAutoPlan(gym, 0, 'strength')).toBeUndefined();
+  });
+});
+
+/** 建立一堂已完成的同廠區紀錄，每組都是指定重量與次數。 */
+function done(weightKg: number, actual: number, startedAt: number): Workout {
+  const workout = fixture();
+  for (const set of workout.exercises[0]!.sets)
+    Object.assign(set, { completed: true, actual, weightKg, effortKind: 'rir', effort: 2 });
+  return { ...workout, status: 'completed', startedAt, endedAt: startedAt + 1 };
+}
+
+describe('自動帶入重量', () => {
+  it('建議的重量可直接帶入，維持時帶入上次重量', () => {
+    const history = [done(20, 10, 2)];
+    expect(loadSuggestion(fixture().exercises[0]!, history, gym.id)).toMatchObject({
+      weightKg: 20,
+    });
+  });
+
+  it('只填還沒完成、也還沒填的組，不覆蓋已填的重量', () => {
+    const workout = fixture();
+    workout.exercises[0]!.sets[0]!.weightKg = 15;
+    const filled = prefillWeights(workout, [done(20, 10, 2)]);
+    expect(filled.exercises[0]!.sets.map((set) => set.weightKg)).toEqual([
+      15,
+      ...workout.exercises[0]!.sets.slice(1).map(() => 20),
+    ]);
+    // 原物件不變
+    expect(workout.exercises[0]!.sets[1]!.weightKg).toBeNull();
+  });
+
+  it('沒有歷史或不同廠區時不帶入，回傳原物件', () => {
+    const workout = fixture();
+    expect(prefillWeights(workout, [])).toBe(workout);
+    expect(prefillWeights({ ...workout, gymId: 'other' }, [done(20, 10, 2)]).exercises).toBe(
+      workout.exercises,
+    );
+  });
+
+  it('最近三堂沒有進步時減量至約九成', () => {
+    const history = [done(20, 8, 4), done(20, 8, 3), done(20, 8, 2), done(20, 8, 1)];
+    const result = loadSuggestion(fixture().exercises[0]!, history, gym.id);
+    expect(result.weightKg).toBe(18);
+    expect(result.text).toContain('減量至約 18 kg');
+  });
+
+  it('有進步時不減量', () => {
+    const history = [done(22, 8, 4), done(20, 8, 3), done(20, 8, 2), done(20, 8, 1)];
+    expect(loadSuggestion(fixture().exercises[0]!, history, gym.id).text).not.toContain('減量');
   });
 });
