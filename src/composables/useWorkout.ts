@@ -25,6 +25,7 @@ import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
+import { useBackupReminder } from './useBackupReminder';
 import { useRestTimer } from './useRestTimer';
 import {
   MAX_WORKOUT_SETS,
@@ -56,6 +57,7 @@ export function useWorkout() {
   const catalog = shallowRef<Exercise[]>([]);
   const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const rest = useRestTimer();
+  const { remindAfterFinish } = useBackupReminder();
   const suggestions = computed(() =>
     Object.fromEntries(
       (workout.value?.exercises ?? []).map((row) => {
@@ -295,8 +297,11 @@ export function useWorkout() {
     try {
       const saved = await saveWorkout(workout.value, workout.value.updatedAt, finish);
       accept(saved);
-      if (finish) await router.push(`/history/${saved.id}`);
-      else if (!quiet) $q.notify({ type: 'positive', message: '訓練進度已儲存' });
+      if (finish) {
+        await router.push(`/history/${saved.id}`);
+        // history 是開始前載入的已完成紀錄，加上剛完成的這一堂
+        remindAfterFinish(history.value.length + 1);
+      } else if (!quiet) $q.notify({ type: 'positive', message: '訓練進度已儲存' });
       return true;
     } catch (cause) {
       conflict.value = cause instanceof WorkoutConflictError;
