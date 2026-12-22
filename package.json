@@ -18,6 +18,7 @@
     "test": "vitest run",
     "worker:dev": "pnpm build && wrangler dev",
     "deploy": "pnpm build && wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply reproute --remote",
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {

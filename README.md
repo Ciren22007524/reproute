@@ -82,6 +82,21 @@ pnpm deploy       # quasar build + wrangler deploy
 
 3. 重新部署後，選單出現「登入自家雲端」。登入只保存在這個分頁（`sessionStorage`），關掉分頁或 token 到期就要重新登入；之後的雲端同步會用這個身分。
 
+### 雲端備份的 D1
+
+`/api/backup` 讓登入的使用者在 D1 存一份完整備份（每人一份，後上傳的覆蓋先前的）。沒設定時回 `503 storage_not_configured`，其他功能照常。
+
+1. Cloudflare → Storage & Databases → D1 → Create，名稱 `reproute`，建立後複製 Database ID（可以貼給 AI，不是機密）
+2. `wrangler.jsonc` 取消 `d1_databases` 的註解並填入 Database ID
+3. `pnpm db:migrate` 建立資料表，再部署
+
+| API               | 說明                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/backup` | 讀回自己的備份：`{ updatedAt, backup }`；沒有時 `404 not_found`                                                                         |
+| `PUT /api/backup` | 本文是 `reproute-backup` 格式的 JSON，上限約 1.9 MB；格式不對 `400 invalid_backup`、太大 `413 backup_too_large`；成功回 `{ updatedAt }` |
+
+兩個端點都需要登入（`AUTH_*` 設定），使用者只以 token 的 `sub` 區分。
+
 ## 本機使用
 
 器材清點、課表與訓練紀錄不需登入。今日訓練可選課表開始，保存各組重量、次數／秒數與 RIR／RPE，結束後在紀錄查看。器材被占用時按「器材被占用」，App 會自動往後排或換成替代動作。操作與資料保護見 [docs/workouts.md](docs/workouts.md)。Google Drive 和自家雲端登入都是按功能選用的連接，不是本機使用前提。
