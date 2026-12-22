@@ -91,7 +91,7 @@ describe('PUT /api/backup', () => {
     expect(saved.status).toBe(200);
     const read = await get(token, db);
     expect(read.status).toBe(200);
-    const body = (await read.json()) as { backup: unknown; updatedAt: number };
+    const body = await read.json<{ backup: unknown; updatedAt: number }>();
     expect(body.backup).toEqual(JSON.parse(backup));
     expect(typeof body.updatedAt).toBe('number');
   });
