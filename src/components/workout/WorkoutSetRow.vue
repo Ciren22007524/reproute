@@ -25,6 +25,7 @@
           min="0"
           step="any"
           label="重量（kg，可留白）"
+          :hint="weightHint"
           :model-value="set.weightKg"
           :disable="busy || readonly"
           @update:model-value="emit('edit', 'weightKg', $event)"
@@ -101,6 +102,8 @@ defineProps<{
   canRepeat?: boolean;
   /** 此組仍空白且移除後至少有一組。 */
   canRemove?: boolean;
+  /** 重量下方的提示，例如每邊槓片。 */
+  weightHint?: string;
 }>();
 const emit = defineEmits<{
   /** 修改一個欄位。 */
