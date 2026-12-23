@@ -7,6 +7,7 @@
         ><q-btn flat label="重新載入" class="tap-target" @click="reload" /></template
     ></q-banner>
     <q-spinner v-if="loading" aria-label="載入紀錄中" />
+    <WeeklySummary v-if="!loading && workouts.length" :stats="weekly" />
     <WorkoutInsights v-if="!loading && workouts.length" :workouts="workouts" />
     <q-list v-if="!loading && workouts.length" bordered separator class="rounded-borders">
       <q-item
@@ -45,9 +46,10 @@
   </q-page>
 </template>
 <script setup lang="ts">
+import WeeklySummary from '@/components/workout/WeeklySummary.vue';
 import WorkoutInsights from '@/components/workout/WorkoutInsights.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { useWorkoutHistory } from '@/composables/useWorkoutHistory';
 import { workoutSummary } from '@/utils/workouts';
-const { workouts, loading, busy, error, reload, confirmDelete } = useWorkoutHistory();
+const { workouts, weekly, loading, busy, error, reload, confirmDelete } = useWorkoutHistory();
 </script>
