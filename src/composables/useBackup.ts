@@ -1,6 +1,6 @@
 /** 完整備份檔案操作與預覽，可選用 Google Drive 或自家雲端備份。 */
 import { onMounted, ref, shallowRef } from 'vue';
-import { exportFile, useQuasar } from 'quasar';
+import { useQuasar } from 'quasar';
 import { BackupActiveWorkoutError, exportBackup, importBackup } from '@/db/backup';
 import {
   authorizeDrive,
@@ -16,6 +16,8 @@ import {
   type CloudBackupErrorCode,
 } from '@/utils/cloudBackup';
 import { useLogin } from '@/composables/useLogin';
+import { downloadFullBackup } from '@/composables/useBackupReminder';
+import { markBackedUp } from '@/db/backupMeta';
 
 const CLOUD_ERRORS: Record<CloudBackupErrorCode, string> = {
   unauthorized: '登入已過期，請再按一次重新登入。',
@@ -68,6 +70,7 @@ export function useBackup() {
         const json = JSON.stringify(await exportBackup());
         parseBackup(json);
         await uploadDriveBackup(token, json);
+        markBackedUp();
         $q.notify({ type: 'positive', message: '完整備份已存到 Google Drive' });
       } else {
         const json = await loadLatestDriveBackup(token);
@@ -103,6 +106,7 @@ export function useBackup() {
         const json = JSON.stringify(await exportBackup());
         parseBackup(json);
         await uploadCloudBackup(token, json);
+        markBackedUp();
         $q.notify({ type: 'positive', message: '完整備份已存到自家雲端' });
       } else {
         const json = await loadCloudBackup(token);
@@ -124,13 +128,7 @@ export function useBackup() {
     busy.value = true;
     error.value = '';
     try {
-      const backup = parseBackup(JSON.stringify(await exportBackup()));
-      const filename = `reproute-backup-${new Date().toLocaleDateString('sv-SE')}.json`;
-      const json = JSON.stringify(backup, null, 2);
-      if (new TextEncoder().encode(json).byteLength > MAX_BACKUP_BYTES)
-        throw new Error('Backup too large');
-      if (exportFile(filename, json, { mimeType: 'application/json' }) !== true)
-        throw new Error('Download blocked');
+      await downloadFullBackup();
     } catch {
       error.value = '無法匯出，請確認瀏覽器允許下載、資料可讀取且備份不超過 10 MB。';
     } finally {
