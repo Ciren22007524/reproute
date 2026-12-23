@@ -8,6 +8,7 @@ import { listGyms } from '@/db/gyms';
 import {
   ActiveWorkoutError,
   deleteWorkout,
+  reopenWorkout,
   restoreDiscardedWorkout,
   getActiveWorkout,
   listWorkouts,
@@ -43,7 +44,7 @@ import {
   workoutSummary,
 } from '@/utils/workouts';
 
-/** 復原放棄的次數；離開後又回到今日訓練才按復原時，讓目前的頁面重新載入。 */
+/** 復原結束或放棄的次數；離開後又回到今日訓練才按復原時，讓目前的頁面重新載入。 */
 const restoredCount = ref(0);
 
 /** 提供今日訓練頁所需狀態；只有資料存取層會碰 IndexedDB。 */
@@ -328,6 +329,7 @@ export function useWorkout() {
       accept(saved);
       if (finish) {
         await router.push(`/history/${saved.id}`);
+        notifyFinished(saved);
         // history 是開始前載入的已完成紀錄，加上剛完成的這一堂
         remindAfterFinish(history.value.length + 1);
       } else if (!quiet) $q.notify({ type: 'positive', message: '訓練進度已儲存' });
@@ -381,22 +383,31 @@ export function useWorkout() {
       rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)));
     else rest.stop();
   }
+  /** 至少完成一組就直接結束並保存，不先跳確認。 */
   function finish() {
     if (!summary.value?.completed) {
       error.value = '至少完成一組後才能結束訓練。';
       return;
     }
-    const remaining = summary.value.total - summary.value.completed;
-    $q.dialog({
-      title: '結束訓練',
-      message: remaining
-        ? `還有 ${remaining} 組未完成，仍要結束並保留已完成的紀錄嗎？`
-        : '將這次訓練保存到歷史紀錄？',
-      cancel: true,
-      ok: { label: '結束並保存' },
-    }).onOk(() => {
-      void persist(true);
-    });
+    void persist(true);
+  }
+  /** 通知已保存；按「復原」回到今日訓練接著練。 */
+  function notifyFinished(saved: Workout) {
+    const { total, completed } = workoutSummary(saved);
+    const left = total > completed ? `，還有 ${total - completed} 組未完成` : '';
+    notifyUndoable(
+      `已保存「${saved.planName}／${saved.dayName}」${left}`,
+      async () => {
+        await reopenWorkout(saved);
+        restoredCount.value += 1;
+        await router.push('/');
+      },
+      describeUndoError,
+    );
+  }
+  /** 結束或放棄無法復原的原因。 */
+  function describeUndoError(cause: unknown): string {
+    return cause instanceof ActiveWorkoutError ? '已有另一堂進行中的訓練，無法復原' : UNDO_FAILED;
   }
   /** 直接放棄並提供復原，不先跳確認；還沒儲存的輸入會一起復原。 */
   async function discard() {
@@ -415,8 +426,7 @@ export function useWorkout() {
           await restoreDiscardedWorkout(discarded, exercises);
           restoredCount.value += 1;
         },
-        (cause) =>
-          cause instanceof ActiveWorkoutError ? '已有另一堂進行中的訓練，無法復原' : UNDO_FAILED,
+        describeUndoError,
       );
     } catch {
       error.value = '無法放棄，訓練可能已在其他分頁修改，請重新載入後再操作。';

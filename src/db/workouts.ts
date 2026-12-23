@@ -142,29 +142,39 @@ export async function deleteWorkout(workout: Workout): Promise<Workout> {
     return deleted;
   });
 }
-/**
- * 復原剛放棄的訓練，回到進行中；已開始另一堂或放棄後又被改過就拒絕。
- * exercises 是放棄當下畫面上的內容，讓還沒儲存的輸入一起回來。
- */
-export async function restoreDiscardedWorkout(
-  discarded: Workout,
+/** 把剛結束或放棄的訓練改回進行中；已有另一堂進行中，或之後又被改過就拒絕。 */
+async function reactivate(
+  previous: Workout,
+  status: 'completed' | 'discarded',
   exercises: Workout['exercises'],
 ): Promise<void> {
   const copy = JSON.parse(JSON.stringify(exercises)) as Workout['exercises'];
   await db.transaction('rw', db.workouts, async () => {
     if (await db.workouts.where('status').equals('active').first()) throw new ActiveWorkoutError();
-    const current = await db.workouts.get(discarded.id);
-    if (current?.status !== 'discarded' || current.updatedAt !== discarded.updatedAt)
+    const current = await db.workouts.get(previous.id);
+    if (current?.status !== status || current.updatedAt !== previous.updatedAt)
       throw new WorkoutConflictError();
     const restored: Workout = {
       ...current,
       exercises: copy,
       status: 'active',
+      endedAt: null,
       updatedAt: Math.max(Date.now(), current.updatedAt + 1),
     };
     delete restored.deletedAt;
     await db.workouts.put(restored);
   });
+}
+/** 復原剛放棄的訓練；exercises 是放棄當下畫面上的內容，讓還沒儲存的輸入一起回來。 */
+export function restoreDiscardedWorkout(
+  discarded: Workout,
+  exercises: Workout['exercises'],
+): Promise<void> {
+  return reactivate(discarded, 'discarded', exercises);
+}
+/** 復原剛結束的訓練，回到進行中接著練。 */
+export function reopenWorkout(finished: Workout): Promise<void> {
+  return reactivate(finished, 'completed', finished.exercises);
 }
 /** 復原剛刪除的歷史紀錄；刪除後又被改過就拒絕。放棄的訓練用 restoreDiscardedWorkout。 */
 export async function restoreWorkout(deleted: Workout): Promise<void> {
