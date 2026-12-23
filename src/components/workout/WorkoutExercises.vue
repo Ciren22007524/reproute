@@ -30,6 +30,7 @@
       :busy="busy"
       :readonly="readonly"
       :can-remove="canRemoveWorkoutSet(exercise, set)"
+      :weight-hint="plateRowIds?.has(exercise.id) ? plateHint(set.weightKg) : ''"
       @remove="emit('remove-set', exercise.id, set.id)"
       :can-repeat="reusableSetIds?.has(set.id) ?? false"
       @repeat="emit('repeat', set.id)"
@@ -52,6 +53,7 @@
 </template>
 <script setup lang="ts">
 import { canRemoveWorkoutSet } from '@/utils/workouts';
+import { plateHint } from '@/utils/plates';
 import type { WorkoutExercise } from '@/types/workout';
 import WorkoutSetRow from './WorkoutSetRow.vue';
 const { reportable = [] } = defineProps<{
@@ -69,6 +71,8 @@ const { reportable = [] } = defineProps<{
   reusableSetIds?: ReadonlySet<string>;
   /** 本堂未達組數上限。 */
   canAddSet?: boolean;
+  /** 用槓鈴加槓片、要顯示每邊槓片的動作列 id。 */
+  plateRowIds?: ReadonlySet<string>;
 }>();
 const emit = defineEmits<{
   /** 修改指定組。 */

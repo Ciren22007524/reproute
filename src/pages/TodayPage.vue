@@ -19,6 +19,7 @@
       </q-banner>
       <WorkoutExercises
         :suggestions="suggestions"
+        :plate-row-ids="plateRowIds"
         :exercises="workout.exercises"
         :busy="busy || conflict"
         :readonly="false"
@@ -185,6 +186,7 @@ const {
   catalog,
   catalogById,
   suggestions,
+  plateRowIds,
   restSeconds,
   stopRest,
   apply,
