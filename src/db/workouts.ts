@@ -125,18 +125,35 @@ export async function saveWorkout(
     return copy;
   });
 }
-/** 放棄進行中訓練或刪除歷史，保留軟刪除標記。 */
-export async function deleteWorkout(workout: Workout): Promise<void> {
-  await db.transaction('rw', db.workouts, async () => {
+/** 放棄進行中訓練或刪除歷史，保留軟刪除標記；回傳刪除後的版本，供復原比對。 */
+export async function deleteWorkout(workout: Workout): Promise<Workout> {
+  return db.transaction('rw', db.workouts, async () => {
     const current = await db.workouts.get(workout.id);
     if (!current || current.deletedAt || current.updatedAt !== workout.updatedAt)
       throw new WorkoutConflictError();
     const now = Math.max(Date.now(), current.updatedAt + 1);
-    await db.workouts.put({
+    const deleted: Workout = {
       ...current,
       status: current.status === 'active' ? 'discarded' : current.status,
       updatedAt: now,
       deletedAt: now,
-    });
+    };
+    await db.workouts.put(deleted);
+    return deleted;
+  });
+}
+/** 復原剛刪除的歷史紀錄；刪除後又被改過就拒絕。放棄的訓練不適用。 */
+export async function restoreWorkout(deleted: Workout): Promise<void> {
+  await db.transaction('rw', db.workouts, async () => {
+    const current = await db.workouts.get(deleted.id);
+    if (
+      !current?.deletedAt ||
+      current.status !== 'completed' ||
+      current.updatedAt !== deleted.updatedAt
+    )
+      throw new WorkoutConflictError();
+    const restored = { ...current, updatedAt: Math.max(Date.now(), current.updatedAt + 1) };
+    delete restored.deletedAt;
+    await db.workouts.put(restored);
   });
 }

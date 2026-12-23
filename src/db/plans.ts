@@ -48,13 +48,27 @@ export async function savePlan(
   });
 }
 
-/** 刪除時保留標記，以便之後同步；不接受過期的清單版本。 */
-export async function deletePlan(plan: TrainingPlan): Promise<void> {
-  await db.transaction('rw', db.plans, async () => {
+/** 刪除時保留標記，以便復原與之後同步；不接受過期的清單版本，回傳刪除後的版本。 */
+export async function deletePlan(plan: TrainingPlan): Promise<TrainingPlan> {
+  return db.transaction('rw', db.plans, async () => {
     const current = await db.plans.get(plan.id);
     if (!current || current.deletedAt || current.updatedAt !== plan.updatedAt)
       throw new PlanConflictError();
     const now = Math.max(Date.now(), current.updatedAt + 1);
-    await db.plans.put({ ...current, updatedAt: now, deletedAt: now });
+    const deleted: TrainingPlan = { ...current, updatedAt: now, deletedAt: now };
+    await db.plans.put(deleted);
+    return deleted;
+  });
+}
+
+/** 復原剛刪除的課表；刪除後又被改過就拒絕。 */
+export async function restorePlan(deleted: TrainingPlan): Promise<void> {
+  await db.transaction('rw', db.plans, async () => {
+    const current = await db.plans.get(deleted.id);
+    if (!current?.deletedAt || current.updatedAt !== deleted.updatedAt)
+      throw new PlanConflictError();
+    const restored = { ...current, updatedAt: Math.max(Date.now(), current.updatedAt + 1) };
+    delete restored.deletedAt;
+    await db.plans.put(restored);
   });
 }
