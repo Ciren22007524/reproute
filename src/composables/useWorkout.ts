@@ -25,6 +25,7 @@ import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { usesBarbellPlates } from '@/utils/plates';
+import { warmupHint } from '@/utils/warmup';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
@@ -70,6 +71,14 @@ export function useWorkout() {
           .filter((row) => usesBarbellPlates(catalogById.value.get(row.exerciseId)))
           .map((row) => row.id),
       ),
+  );
+  /** 槓鈴動作還沒開始做時，依第一組重量建議熱身。 */
+  const warmups = computed(() =>
+    Object.fromEntries(
+      (workout.value?.exercises ?? [])
+        .filter((row) => plateRowIds.value.has(row.id) && !row.sets.some((set) => set.completed))
+        .map((row) => [row.id, warmupHint(row.sets[0]?.weightKg ?? null)]),
+    ),
   );
   const suggestions = computed(() =>
     Object.fromEntries(
@@ -455,6 +464,7 @@ export function useWorkout() {
     catalogById,
     suggestions,
     plateRowIds,
+    warmups,
     restSeconds: rest.seconds,
     stopRest: rest.stop,
     apply,

@@ -20,6 +20,7 @@
       <WorkoutExercises
         :suggestions="suggestions"
         :plate-row-ids="plateRowIds"
+        :warmups="warmups"
         :exercises="workout.exercises"
         :busy="busy || conflict"
         :readonly="false"
@@ -187,6 +188,7 @@ const {
   catalogById,
   suggestions,
   plateRowIds,
+  warmups,
   restSeconds,
   stopRest,
   apply,
