@@ -142,7 +142,31 @@ export async function deleteWorkout(workout: Workout): Promise<Workout> {
     return deleted;
   });
 }
-/** 復原剛刪除的歷史紀錄；刪除後又被改過就拒絕。放棄的訓練不適用。 */
+/**
+ * 復原剛放棄的訓練，回到進行中；已開始另一堂或放棄後又被改過就拒絕。
+ * exercises 是放棄當下畫面上的內容，讓還沒儲存的輸入一起回來。
+ */
+export async function restoreDiscardedWorkout(
+  discarded: Workout,
+  exercises: Workout['exercises'],
+): Promise<void> {
+  const copy = JSON.parse(JSON.stringify(exercises)) as Workout['exercises'];
+  await db.transaction('rw', db.workouts, async () => {
+    if (await db.workouts.where('status').equals('active').first()) throw new ActiveWorkoutError();
+    const current = await db.workouts.get(discarded.id);
+    if (current?.status !== 'discarded' || current.updatedAt !== discarded.updatedAt)
+      throw new WorkoutConflictError();
+    const restored: Workout = {
+      ...current,
+      exercises: copy,
+      status: 'active',
+      updatedAt: Math.max(Date.now(), current.updatedAt + 1),
+    };
+    delete restored.deletedAt;
+    await db.workouts.put(restored);
+  });
+}
+/** 復原剛刪除的歷史紀錄；刪除後又被改過就拒絕。放棄的訓練用 restoreDiscardedWorkout。 */
 export async function restoreWorkout(deleted: Workout): Promise<void> {
   await db.transaction('rw', db.workouts, async () => {
     const current = await db.workouts.get(deleted.id);

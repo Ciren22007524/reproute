@@ -10,3 +10,8 @@
 .q-notifications .q-notifications__list--bottom {
   bottom: calc(72px + env(safe-area-inset-bottom));
 }
+
+// 頁面底部留白，捲到最底時按鈕能停在通知上方，不會被蓋住
+.q-layout .q-page.q-layout-padding {
+  padding-bottom: 96px;
+}
