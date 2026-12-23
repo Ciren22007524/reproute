@@ -25,6 +25,7 @@ import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
+import { useScreenWakeLock } from './useScreenWakeLock';
 import { allSetsDone, restSeconds } from '@/utils/restTime';
 import { useRestTimer } from './useRestTimer';
 import {
@@ -57,6 +58,7 @@ export function useWorkout() {
   const catalog = shallowRef<Exercise[]>([]);
   const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const rest = useRestTimer();
+  useScreenWakeLock(computed(() => workout.value?.status === 'active'));
   const suggestions = computed(() =>
     Object.fromEntries(
       (workout.value?.exercises ?? []).map((row) => {
