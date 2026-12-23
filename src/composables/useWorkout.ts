@@ -24,6 +24,7 @@ import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
 import { gymAdjustments } from '@/utils/gymAdjustments';
+import { usesBarbellPlates } from '@/utils/plates';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
@@ -61,6 +62,15 @@ export function useWorkout() {
   const rest = useRestTimer();
   const { remindAfterFinish } = useBackupReminder();
   useScreenWakeLock(computed(() => workout.value?.status === 'active'));
+  /** 用槓鈴加槓片的動作列，顯示每邊槓片。 */
+  const plateRowIds = computed(
+    () =>
+      new Set(
+        (workout.value?.exercises ?? [])
+          .filter((row) => usesBarbellPlates(catalogById.value.get(row.exerciseId)))
+          .map((row) => row.id),
+      ),
+  );
   const suggestions = computed(() =>
     Object.fromEntries(
       (workout.value?.exercises ?? []).map((row) => {
@@ -444,6 +454,7 @@ export function useWorkout() {
     catalog,
     catalogById,
     suggestions,
+    plateRowIds,
     restSeconds: rest.seconds,
     stopRest: rest.stop,
     apply,
