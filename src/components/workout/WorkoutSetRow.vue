@@ -102,8 +102,8 @@ defineProps<{
   canRepeat?: boolean;
   /** 此組仍空白且移除後至少有一組。 */
   canRemove?: boolean;
-  /** 重量下方的提示，例如每邊槓片。 */
-  weightHint?: string;
+  /** 重量下方的提示，例如每邊槓片；undefined 時不預留提示的空間。 */
+  weightHint?: string | undefined;
 }>();
 const emit = defineEmits<{
   /** 修改一個欄位。 */
