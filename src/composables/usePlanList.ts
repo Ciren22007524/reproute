@@ -1,18 +1,20 @@
-/** 課表清單、模式選擇與刪除確認；頁面不直接存取資料庫。 */
+/** 課表清單、模式選擇、刪除與復原；頁面不直接存取資料庫。 */
 import { onMounted, ref, shallowRef } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
+import { useDeleteNotice } from '@/composables/useDeleteNotice';
 import { listExercises } from '@/db/exercises';
 import { listGyms } from '@/db/gyms';
 import type { Gym } from '@/types/domain';
 import { buildAutoPlan, type PlanGoal } from '@/utils/autoPlan';
-import { deletePlan, listPlans, PlanConflictError, savePlan } from '@/db/plans';
+import { deletePlan, listPlans, PlanConflictError, restorePlan, savePlan } from '@/db/plans';
 import { buildStarterPlan } from '@/utils/starterPlan';
 import type { PlanMode, TrainingPlan } from '@/types/plan';
 
 /** 載入與管理本機課表。 */
 export function usePlanList() {
   const $q = useQuasar();
+  const { notifyDeleted } = useDeleteNotice();
   const router = useRouter();
   const plans = shallowRef<TrainingPlan[]>([]);
   const loading = ref(true);
@@ -88,22 +90,16 @@ export function usePlanList() {
     await router.push({ path: '/plans/new', query: { mode } });
   }
 
-  /** 明確確認後軟刪除，失敗時保持清單並提供重試。 */
-  function confirmDelete(plan: TrainingPlan) {
-    if (deleting.value) return;
-    $q.dialog({
-      title: '刪除課表',
-      message: `確定要刪除「${plan.name}」嗎？`,
-      cancel: true,
-      ok: { label: '刪除', color: 'negative' },
-    }).onOk(() => {
-      void remove(plan);
-    });
-  }
+  /** 直接軟刪除並提供復原，失敗時保持清單並提供重試。 */
   async function remove(plan: TrainingPlan) {
+    if (deleting.value) return;
     deleting.value = true;
     try {
-      await deletePlan(plan);
+      const deleted = await deletePlan(plan);
+      notifyDeleted(plan.name, async () => {
+        await restorePlan(deleted);
+        await reload();
+      });
       await reload();
     } catch (cause) {
       error.value =
@@ -122,7 +118,7 @@ export function usePlanList() {
     deleting,
     reload,
     create,
-    confirmDelete,
+    remove,
     autoOpen,
     gyms,
     generating,

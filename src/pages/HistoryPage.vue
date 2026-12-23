@@ -1,4 +1,4 @@
-<!-- 本機歷史紀錄清單，可查看快照或確認後刪除。 -->
+<!-- 本機歷史紀錄清單，可查看快照，刪除後可復原。 -->
 <template>
   <q-page padding>
     <q-banner v-if="error" role="alert" class="q-mb-md"
@@ -33,7 +33,7 @@
             class="tap-target"
             :aria-label="`刪除紀錄${workout.planName}`"
             :disable="busy"
-            @click.prevent.stop="confirmDelete(workout)"
+            @click.prevent.stop="remove(workout)"
         /></q-item-section>
       </q-item>
     </q-list>
@@ -51,5 +51,5 @@ import WorkoutInsights from '@/components/workout/WorkoutInsights.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { useWorkoutHistory } from '@/composables/useWorkoutHistory';
 import { workoutSummary } from '@/utils/workouts';
-const { workouts, weekly, loading, busy, error, reload, confirmDelete } = useWorkoutHistory();
+const { workouts, weekly, loading, busy, error, reload, remove } = useWorkoutHistory();
 </script>

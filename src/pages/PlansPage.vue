@@ -49,7 +49,7 @@
             class="tap-target"
             :aria-label="`刪除課表${plan.name}`"
             :disable="deleting"
-            @click.prevent.stop="confirmDelete(plan)"
+            @click.prevent.stop="remove(plan)"
         /></q-item-section>
       </q-item>
     </q-list>
@@ -76,7 +76,7 @@ const {
   deleting,
   reload,
   create,
-  confirmDelete,
+  remove,
   autoOpen,
   gyms,
   generating,
