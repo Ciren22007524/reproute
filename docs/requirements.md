@@ -26,7 +26,7 @@
 | F9  | 追蹤與建議         | 停滯偵測（例如連續 3 次沒進步）、deload 提醒、變化式輪替；之後可接 LLM 做訓練回顧          | v1.0                       |
 | F10 | 擁擠度紀錄（選配） | 每次自己記人多／人少，累積後建議各分館的離峰時段                                           | 之後                       |
 | F11 | 備份與同步         | 本機 IndexedDB 為主，有網路時同步到 Cloudflare D1；另提供 JSON 匯出／匯入                  | v0.1                       |
-| F12 | 登入與使用者       | Google 登入（由 Cloudflare Access 處理）；每位使用者的資料彼此隔離                         | v0.1（與 D1 同步一起）     |
+| F12 | 登入與使用者       | 選用的自家雲端登入（auth-service 標準 OIDC）；雲端資料依使用者 `sub` 隔離                  | v0.1（已完成）             |
 
 ## 非功能需求
 
@@ -35,7 +35,7 @@
 - **離線可用**：PWA，健身房收訊差也能用
 - **資料不遺失**：本機與雲端各一份，清除瀏覽器資料或換手機都能還原
 - **個人資料只放在自己的地方**：手機的 IndexedDB 與自己帳號下的 Cloudflare D1，不用第三方服務
-- **私人存取**：用 Cloudflare Access 搭配 Google 登入擋在前面，不自己寫登入；只有白名單內的 Google 帳號能進入
+- **私人存取**：本機功能免登入；雲端功能經 auth-service（Google 登入、白名單）取得身分，不在 RepRoute 自己寫登入
 - **資料隔離**：多位使用者時，每個人只看得到自己的資料（伺服器端強制，不靠前端）
 - **不依賴健身房的資料**：健身工廠沒有公開器材清單與即時狀態，全部自己清點
 
@@ -107,6 +107,8 @@ workout_sets(...)          // 每組重量、次數、RIR
 
 ## 登入與使用者
 
+> 本節是早期規劃，**已由 auth-service 標準 OIDC 取代**（見 `docs/decisions.md` 與 README「自家雲端登入」），保留作為歷史紀錄。
+
 ### 階段 1：Cloudflare Access + Google 登入（現在採用）
 
 不自己寫登入系統。Access 負責 Google 登入與白名單，Worker 從 Access 取得已驗證的使用者身分。
@@ -159,15 +161,15 @@ workout_sets(...)          // 每組重量、次數、RIR
       └── LLM 代理：API key 放 Workers Secrets（之後）
 ```
 
-| 層                     | 選擇                                          |
-| ---------------------- | --------------------------------------------- |
-| 前端                   | Quasar（Vue 3 + Vite + TypeScript），PWA 模式 |
-| 狀態                   | Pinia                                         |
-| 本機資料（主要）       | IndexedDB（Dexie.js）                         |
-| 後端                   | Hono on Cloudflare Workers                    |
-| 雲端資料（備份／同步） | Cloudflare D1                                 |
-| 存取控制               | Cloudflare Access（Google 登入）              |
-| 套件管理               | pnpm                                          |
+| 層                     | 選擇                                           |
+| ---------------------- | ---------------------------------------------- |
+| 前端                   | Quasar（Vue 3 + Vite + TypeScript），PWA 模式  |
+| 狀態                   | Pinia                                          |
+| 本機資料（主要）       | IndexedDB（Dexie.js）                          |
+| 後端                   | Hono on Cloudflare Workers                     |
+| 雲端資料（備份／同步） | Cloudflare D1                                  |
+| 存取控制               | auth-service 標準 OIDC（選用，雲端功能才需要） |
+| 套件管理               | pnpm                                           |
 
 ## 開發階段
 
