@@ -21,6 +21,9 @@
     <q-item-label v-if="suggestions?.[exercise.id]" caption class="q-mb-sm">
       {{ suggestions[exercise.id] }}
     </q-item-label>
+    <q-item-label v-if="warmups?.[exercise.id]" caption class="q-mb-sm">
+      {{ warmups[exercise.id] }}
+    </q-item-label>
     <WorkoutSetRow
       v-for="(set, setIndex) in exercise.sets"
       :key="set.id"
@@ -73,6 +76,8 @@ const { reportable = [] } = defineProps<{
   canAddSet?: boolean;
   /** 用槓鈴加槓片、要顯示每邊槓片的動作列 id。 */
   plateRowIds?: ReadonlySet<string>;
+  /** 每個動作列的熱身建議，空字串或沒有時不顯示。 */
+  warmups?: Record<string, string>;
 }>();
 const emit = defineEmits<{
   /** 修改指定組。 */
