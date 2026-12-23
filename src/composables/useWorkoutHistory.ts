@@ -1,8 +1,9 @@
 /** 讀取與刪除本機已完成訓練，不依賴登入或遠端 API。 */
-import { onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useQuasar } from 'quasar';
 import { deleteWorkout, listWorkouts } from '@/db/workouts';
 import type { Workout } from '@/types/workout';
+import { weeklyStats } from '@/utils/weeklyStats';
 
 /** 歷史清單與確認刪除。 */
 export function useWorkoutHistory() {
@@ -11,6 +12,8 @@ export function useWorkoutHistory() {
   const loading = ref(true);
   const busy = ref(false);
   const error = ref('');
+  /** 本週摘要；以載入清單時的時間計算。 */
+  const weekly = computed(() => weeklyStats(workouts.value, Date.now()));
   async function reload() {
     loading.value = true;
     error.value = '';
@@ -45,5 +48,5 @@ export function useWorkoutHistory() {
       busy.value = false;
     }
   }
-  return { workouts, loading, busy, error, reload, confirmDelete };
+  return { workouts, weekly, loading, busy, error, reload, confirmDelete };
 }
