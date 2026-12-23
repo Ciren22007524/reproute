@@ -8,6 +8,7 @@ import { listGyms } from '@/db/gyms';
 import {
   ActiveWorkoutError,
   deleteWorkout,
+  restoreDiscardedWorkout,
   getActiveWorkout,
   listWorkouts,
   saveWorkout,
@@ -30,6 +31,7 @@ import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
 import { allSetsDone, restSeconds } from '@/utils/restTime';
+import { useDeleteNotice } from './useDeleteNotice';
 import { useRestTimer } from './useRestTimer';
 import {
   MAX_WORKOUT_SETS,
@@ -40,6 +42,9 @@ import {
   workoutError,
   workoutSummary,
 } from '@/utils/workouts';
+
+/** 復原放棄的次數；離開後又回到今日訓練才按復原時，讓目前的頁面重新載入。 */
+const restoredCount = ref(0);
 
 /** 提供今日訓練頁所需狀態；只有資料存取層會碰 IndexedDB。 */
 export function useWorkout() {
@@ -61,6 +66,7 @@ export function useWorkout() {
   const catalog = shallowRef<Exercise[]>([]);
   const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const rest = useRestTimer();
+  const { notifyUndoable, UNDO_FAILED } = useDeleteNotice();
   const { remindAfterFinish } = useBackupReminder();
   useScreenWakeLock(computed(() => workout.value?.status === 'active'));
   /** 用槓鈴加槓片的動作列，顯示每邊槓片。 */
@@ -176,6 +182,7 @@ export function useWorkout() {
     }
   }
   onMounted(load);
+  watch(restoredCount, load);
   async function start() {
     const plan = selectedPlan.value;
     const day = selectedDay.value;
@@ -391,24 +398,26 @@ export function useWorkout() {
       void persist(true);
     });
   }
-  function discard() {
-    if (!workout.value || busy.value) return;
-    $q.dialog({
-      title: '放棄訓練',
-      message: '確定放棄這次訓練嗎？這次內容不會列入歷史紀錄。',
-      cancel: true,
-      ok: { label: '放棄', color: 'negative' },
-    }).onOk(() => {
-      void remove();
-    });
-  }
-  async function remove() {
-    if (!workout.value || busy.value) return;
+  /** 直接放棄並提供復原，不先跳確認；還沒儲存的輸入會一起復原。 */
+  async function discard() {
+    const current = workout.value;
+    if (!current || busy.value) return;
     busy.value = true;
     try {
-      await deleteWorkout(workout.value);
+      const discarded = await deleteWorkout(current);
       accept(null);
       error.value = '';
+      // 輸入有誤的草稿不能存成進行中訓練，退回上次儲存的內容
+      const exercises = workoutError(current) ? discarded.exercises : current.exercises;
+      notifyUndoable(
+        `已放棄「${current.planName}／${current.dayName}」`,
+        async () => {
+          await restoreDiscardedWorkout(discarded, exercises);
+          restoredCount.value += 1;
+        },
+        (cause) =>
+          cause instanceof ActiveWorkoutError ? '已有另一堂進行中的訓練，無法復原' : UNDO_FAILED,
+      );
     } catch {
       error.value = '無法放棄，訓練可能已在其他分頁修改，請重新載入後再操作。';
     } finally {
