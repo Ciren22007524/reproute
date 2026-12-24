@@ -83,6 +83,15 @@
         :disable="busy"
         class="q-mb-md"
       />
+      <q-btn
+        v-if="!planOptions.length && !error"
+        label="開始練 A／B／C 全身課表"
+        icon="play_arrow"
+        color="primary"
+        class="full-width tap-target q-mb-md"
+        :loading="busy"
+        @click="startStarter"
+      />
       <q-expansion-item
         v-if="catalog.length"
         label="臨時開練"
@@ -149,7 +158,14 @@
           @click="start"
         />
       </template>
-      <q-btn v-else-if="!error" to="/plans" label="前往課表" color="primary" class="tap-target" />
+      <q-btn
+        v-else-if="!error"
+        to="/plans"
+        label="自己排課表"
+        flat
+        color="primary"
+        class="tap-target"
+      />
     </template>
   </q-page>
 </template>
@@ -178,6 +194,7 @@ const {
   conflict,
   dirty,
   start,
+  startStarter,
   startQuick,
   addQuickExercise,
   edit,
