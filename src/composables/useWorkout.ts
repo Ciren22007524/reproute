@@ -18,31 +18,27 @@ import {
   WorkoutConflictError,
   WorkoutPreviewConflictError,
 } from '@/db/workouts';
-import type { Gym } from '@/types/domain';
-import type { TrainingPlan } from '@/types/plan';
 import type { Workout, WorkoutSet } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
-import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
+import { defaultPlan } from '@/utils/planRotation';
 import { defaultGym } from '@/utils/defaultGym';
-import { gymAdjustments } from '@/utils/gymAdjustments';
-import { usesBarbellPlates } from '@/utils/plates';
-import { warmupHint } from '@/utils/warmup';
-import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
+import { prefillWeights } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
 import { createAutosave } from '@/utils/autosave';
 import { allSetsDone, findNextSet, restSeconds } from '@/utils/restTime';
 import { useDeleteNotice } from './useDeleteNotice';
 import { useRestTimer } from './useRestTimer';
+import { useWorkoutHints } from './useWorkoutHints';
+import { useWorkoutSetup } from './useWorkoutSetup';
 import {
   MAX_WORKOUT_SETS,
   addWorkoutSet,
   completionValues,
   removeWorkoutSet,
   reusableSetValues,
-  tracksEffort,
   updateSetWeight,
   updateWorkoutSet,
   workoutError,
@@ -59,11 +55,6 @@ export function useWorkout() {
   const $q = useQuasar();
   const router = useRouter();
   const route = useRoute();
-  const plans = shallowRef<TrainingPlan[]>([]);
-  const gyms = shallowRef<Gym[]>([]);
-  const planId = ref<string | null>(null);
-  const dayId = ref<string | null>(null);
-  const gymId = ref<string | null>(null);
   let gymPreselected = false;
   const workout = shallowRef<Workout | null>(null);
   const loading = ref(true);
@@ -74,6 +65,20 @@ export function useWorkout() {
   const history = shallowRef<Workout[]>([]);
   const catalog = shallowRef<Exercise[]>([]);
   const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
+  const {
+    plans,
+    gyms,
+    planId,
+    dayId,
+    gymId,
+    selectedPlan,
+    selectedDay,
+    selectedGym,
+    rotation,
+    adjustments,
+    ...setup
+  } = useWorkoutSetup(history, catalogById);
+  const hints = useWorkoutHints(workout, history, catalogById);
   const rest = useRestTimer();
   const nextSet = computed(() =>
     workout.value ? findNextSet(workout.value, lastRowId.value) : undefined,
@@ -81,89 +86,16 @@ export function useWorkout() {
   const { notifyUndoable, UNDO_FAILED } = useDeleteNotice();
   const { remindAfterFinish } = useBackupReminder();
   useScreenWakeLock(computed(() => workout.value?.status === 'active'));
-  /** 用槓鈴加槓片的動作列，顯示每邊槓片。 */
-  const plateRowIds = computed(
-    () =>
-      new Set(
-        (workout.value?.exercises ?? [])
-          .filter((row) => usesBarbellPlates(catalogById.value.get(row.exerciseId)))
-          .map((row) => row.id),
-      ),
-  );
-  /** 槓鈴動作還沒開始做時，依第一組重量建議熱身。 */
-  const warmups = computed(() =>
-    Object.fromEntries(
-      (workout.value?.exercises ?? [])
-        .filter((row) => plateRowIds.value.has(row.id) && !row.sets.some((set) => set.completed))
-        .map((row) => [row.id, warmupHint(row.sets[0]?.weightKg ?? null)]),
-    ),
-  );
-  const suggestions = computed(() =>
-    Object.fromEntries(
-      (workout.value?.exercises ?? []).map((row) => {
-        const exercise = catalogById.value.get(row.exerciseId);
-        const loaded = exercise?.equipment.some((group) => group.length > 0);
-        return [
-          row.id,
-          loaded
-            ? weightSuggestion(row, history.value, workout.value?.gymId ?? null) ||
-              (row.targetUnit === 'reps' && !row.sets[0]?.completed ? '可先用輕重量試做一組' : '')
-            : '',
-        ];
-      }),
-    ),
-  );
   watch(
     () => workout.value?.id,
     (id) => rest.keepFor(id),
   );
   const dirty = computed(() => !!workout.value && JSON.stringify(workout.value) !== snapshot.value);
-  const planOptions = computed(() =>
-    plans.value.map((item) => ({
-      label: `${item.name}（${item.mode === 'single' ? '單堂' : '多日'}）`,
-      value: item.id,
-    })),
-  );
-  const selectedPlan = computed(() => plans.value.find((item) => item.id === planId.value));
-  const selectedDay = computed(() =>
-    selectedPlan.value?.days.find((item) => item.id === dayId.value),
-  );
-  const selectedGym = computed(() => gyms.value.find((item) => item.id === gymId.value));
-  const dayOptions = computed(
-    () => selectedPlan.value?.days.map((day) => ({ label: day.name, value: day.id })) ?? [],
-  );
-  const adjustments = computed(() =>
-    selectedDay.value && selectedGym.value
-      ? gymAdjustments(selectedDay.value, catalogById.value, selectedGym.value.inventory)
-      : [],
-  );
-  const startLabel = computed(() =>
-    adjustments.value.some((item) => item.replacement)
-      ? '套用替換並開始'
-      : adjustments.value.length
-        ? '保留原動作並開始'
-        : '開始訓練',
-  );
-  const rotation = computed(() =>
-    selectedPlan.value ? nextPlanDay(selectedPlan.value, history.value) : undefined,
-  );
-  const rotationHint = computed(() => {
-    const suggested = rotation.value?.day;
-    const previous = rotation.value?.previous;
-    return suggested && previous
-      ? `上次完成「${previous.name}」，下一堂建議「${suggested.name}」`
-      : '';
-  });
-  const gymOptions = computed(() => gyms.value.map((gym) => ({ label: gym.name, value: gym.id })));
   const summary = computed(() => (workout.value ? workoutSummary(workout.value) : null));
   /** 開始時選的廠區器材；沒選或廠區已刪除時為 undefined。 */
   const inventory = computed(
     () => gyms.value.find((gym) => gym.id === workout.value?.gymId)?.inventory,
   );
-  watch(planId, () => {
-    dayId.value = rotation.value?.day?.id ?? null;
-  });
-
   /** 輸入有誤或還不能操作時的提示；用通知顯示，捲到頁面下方也看得到。 */
   function warn(message: string) {
     $q.notify({ type: 'negative', message });
@@ -334,10 +266,6 @@ export function useWorkout() {
     }
     if (!conflict.value) error.value = '';
   }
-  /** 本堂或最近幾堂有記 RIR／RPE。 */
-  const trackEffort = computed(() =>
-    tracksEffort(workout.value ? [workout.value, ...history.value] : history.value),
-  );
   const reusableValues = computed(() =>
     workout.value ? reusableSetValues(workout.value) : undefined,
   );
@@ -554,12 +482,8 @@ export function useWorkout() {
     planId,
     dayId,
     gymId,
-    planOptions,
-    dayOptions,
-    rotationHint,
-    gymOptions,
     adjustments,
-    startLabel,
+    ...setup,
     workout,
     loading,
     busy,
@@ -570,9 +494,7 @@ export function useWorkout() {
     inventory,
     catalog,
     catalogById,
-    suggestions,
-    plateRowIds,
-    warmups,
+    ...hints,
     restSeconds: rest.seconds,
     nextSet,
     stopRest: rest.stop,
@@ -581,7 +503,6 @@ export function useWorkout() {
     startQuick,
     addQuickExercise,
     edit,
-    trackEffort,
     reusableSetIds,
     repeatSet,
     canAddSet,
