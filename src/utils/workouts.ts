@@ -76,15 +76,9 @@ function emptyWorkoutSet(): WorkoutSet {
   };
 }
 
-/** 只允許刪除整組尚未填值，且刪除後仍有其他組的紀錄。 */
+/** 還沒做的組才能刪除，且刪除後仍有其他組；重量多半是自動帶入的，不算已填。 */
 export function canRemoveWorkoutSet(exercise: WorkoutExercise, set: WorkoutSet): boolean {
-  return (
-    exercise.sets.length > 1 &&
-    !set.completed &&
-    set.weightKg === null &&
-    set.actual === null &&
-    set.effort === null
-  );
+  return exercise.sets.length > 1 && !set.completed && set.actual === null && set.effort === null;
 }
 
 /** 在既有動作最後新增一個空白組。 */
@@ -161,6 +155,30 @@ export function updateWorkoutSet(
       ...exercise,
       sets: exercise.sets.map((set) => (set.id === setId ? { ...set, ...patch } : set)),
     })),
+  };
+}
+
+/**
+ * 修改一組的重量，並讓同動作後面還沒做、重量原本相同的組跟著改。
+ * 重量不同（例如遞增組）或已填次數的組是使用者自己安排的，不更動。
+ */
+export function updateSetWeight(workout: Workout, setId: string, weightKg: number | null): Workout {
+  return {
+    ...workout,
+    exercises: workout.exercises.map((row) => {
+      const index = row.sets.findIndex((set) => set.id === setId);
+      const before = row.sets[index]?.weightKg;
+      if (before === undefined) return row;
+      return {
+        ...row,
+        sets: row.sets.map((set, position) =>
+          position === index ||
+          (position > index && !set.completed && set.actual === null && set.weightKg === before)
+            ? { ...set, weightKg }
+            : set,
+        ),
+      };
+    }),
   };
 }
 

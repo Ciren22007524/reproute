@@ -41,6 +41,7 @@ import {
   completionValues,
   removeWorkoutSet,
   reusableSetValues,
+  updateSetWeight,
   updateWorkoutSet,
   workoutError,
   workoutSummary,
@@ -318,11 +319,15 @@ export function useWorkout() {
     value: string | number | null,
   ) {
     if (!workout.value || busy.value) return;
-    const patch: Partial<WorkoutSet> =
-      field === 'effortKind'
-        ? { effortKind: value === 'rpe' ? 'rpe' : 'rir', effort: null }
-        : { [field]: value === null || value === '' ? null : Number(value) };
-    workout.value = updateWorkoutSet(workout.value, setId, patch);
+    const number = value === null || value === '' ? null : Number(value);
+    if (field === 'weightKg') workout.value = updateSetWeight(workout.value, setId, number);
+    else {
+      const patch: Partial<WorkoutSet> =
+        field === 'effortKind'
+          ? { effortKind: value === 'rpe' ? 'rpe' : 'rir', effort: null }
+          : { [field]: number };
+      workout.value = updateWorkoutSet(workout.value, setId, patch);
+    }
     if (!conflict.value) error.value = '';
   }
   const reusableValues = computed(() =>

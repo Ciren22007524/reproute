@@ -9,6 +9,7 @@ import {
   removeWorkoutSet,
   newWorkout,
   reusableSetValues,
+  updateSetWeight,
   updateWorkoutSet,
   workoutError,
   workoutSetError,
@@ -80,7 +81,7 @@ describe('每組輸入', () => {
     const [row, other] = workout.exercises;
     const [first, second] = row!.sets;
     Object.assign(first!, { completed: true, actual: 10 });
-    Object.assign(second!, { weightKg: 0 });
+    Object.assign(second!, { actual: 8 });
     const added = addWorkoutSet(workout, row!.id);
     const blank = added.exercises[0]!.sets[2]!;
     expect(blank).toMatchObject({ weightKg: null, actual: null, effort: null, completed: false });
@@ -196,5 +197,43 @@ describe('一鍵完成本組', () => {
   it('計時動作用秒數', () => {
     const plank = { ...row, target: 30, targetUnit: 'seconds' as const, sets: [row.sets[1]!] };
     expect(completionLabel(plank, plank.sets[0]!)).toBe('完成本組（30 秒）');
+  });
+});
+
+describe('修改一組的重量', () => {
+  function weights(values: [number | null, Partial<WorkoutSet>?][]) {
+    const { plan, day } = fixture();
+    day.exercises[0]!.sets = values.length;
+    const workout = newWorkout(plan, day.id, null);
+    workout.exercises[0]!.sets = values.map(([weightKg, patch], index) =>
+      set({ id: `s${index}`, weightKg, ...patch }),
+    );
+    return workout;
+  }
+  const result = (workout: ReturnType<typeof weights>, id: string, value: number | null) =>
+    updateSetWeight(workout, id, value).exercises[0]!.sets.map((item) => item.weightKg);
+
+  it('後面還沒做、重量相同的組跟著改，前面的不動', () => {
+    expect(result(weights([[60], [60], [60]]), 's1', 62.5)).toEqual([60, 62.5, 62.5]);
+    expect(result(weights([[null], [null]]), 's0', 20)).toEqual([20, 20]);
+  });
+  it('重量不同、已完成或已填次數的組不更動', () => {
+    const workout = weights([
+      [60],
+      [65],
+      [60, { completed: true, actual: 10 }],
+      [60, { actual: 8 }],
+    ]);
+    expect(result(workout, 's0', 70)).toEqual([70, 65, 60, 60]);
+  });
+  it('不影響其他動作與原本的訓練', () => {
+    const workout = weights([[60]]);
+    expect(updateSetWeight(workout, 's0', 70).exercises[1]).toBe(workout.exercises[1]);
+    expect(workout.exercises[0]!.sets[0]!.weightKg).toBe(60);
+  });
+  it('只帶入重量、還沒做的組可以移除', () => {
+    const workout = weights([[60], [60]]);
+    const row = workout.exercises[0]!;
+    expect(removeWorkoutSet(workout, row.id, 's1').exercises[0]!.sets).toHaveLength(1);
   });
 });
