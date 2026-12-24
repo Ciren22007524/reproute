@@ -1,6 +1,15 @@
 /** 課表模式、完整性與排序測試，確保草稿不會改到其他訓練日。 */
 import { describe, expect, it } from 'vitest';
-import { moveItem, newPlan, newPlanDay, newPlanExercise, planError, updatePlanDay } from './plans';
+import {
+  insertPlanDay,
+  moveItem,
+  newPlan,
+  newPlanDay,
+  newPlanExercise,
+  planError,
+  updatePlanDay,
+} from './plans';
+import type { PlanDay } from '../types/plan';
 
 function validPlan() {
   const plan = newPlan('全身', 'single');
@@ -89,6 +98,21 @@ describe('課表不可變編輯', () => {
       [0.5, 0],
     ])
       expect(moveItem(items, from!, to!)).toEqual(items);
+  });
+  it('刪除的訓練日放回原位，保留動作與其他天的修改，不改到原課表', () => {
+    const plan = newPlan('多日', 'multi');
+    const [a, b, c] = ['A', 'B', 'C'].map(newPlanDay) as [PlanDay, PlanDay, PlanDay];
+    b.exercises = [newPlanExercise('push-up')];
+    const removed = { ...plan, days: [{ ...a, name: '改過' }, c] };
+    expect(insertPlanDay(removed, b, 1).days).toEqual([{ ...a, name: '改過' }, b, c]);
+    expect(removed.days).toHaveLength(2);
+  });
+  it('放回時天數已變少就放最後，已存在的訓練日不重複加入', () => {
+    const plan = newPlan('多日', 'multi');
+    const day = newPlanDay('C');
+    const restored = insertPlanDay(plan, day, 5);
+    expect(restored.days).toEqual([...plan.days, day]);
+    expect(insertPlanDay(restored, day, 0)).toBe(restored);
   });
   it('僅更新指定日，不修改原課表或其他訓練日', () => {
     const plan = newPlan('推拉', 'multi');
