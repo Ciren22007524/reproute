@@ -9,6 +9,7 @@ import { getPlan, PlanConflictError, savePlan } from '@/db/plans';
 import type { PlanDay, PlanExercise, TrainingPlan } from '@/types/plan';
 import {
   insertPlanDay,
+  insertPlanExercise,
   moveItem,
   newPlan,
   newPlanDay,
@@ -102,17 +103,32 @@ export function usePlanEditor(id: () => string) {
     const day = days[index];
     if (mode !== 'multi' || days.length <= 1 || !day) return;
     change((value) => ({ ...value, days: value.days.filter((item) => item.id !== dayId) }));
+    notifyRemoved(day.name.trim() || '未命名訓練日', planId, (value) =>
+      insertPlanDay(value, day, index),
+    );
+  }
+  /** 通知已移除並提供復原；restore 回傳原課表代表已經放不回去。 */
+  function notifyRemoved(
+    name: string,
+    planId: string,
+    restore: (value: TrainingPlan) => TrainingPlan,
+  ) {
     undoNotices.push(
-      notifyUndoable(`已移除「${day.name.trim() || '未命名訓練日'}」，儲存後才會更新課表`, () =>
-        restoreDay(planId, day, index),
+      notifyUndoable(
+        `已移除「${name}」，儲存後才會更新課表`,
+        () => restoreDraft(planId, restore),
+        () => '無法復原，課表內容已變動',
       ),
     );
   }
-  /** 放回草稿；儲存中、已換成別份課表或已重新載入回來時拒絕，避免誤報已復原。 */
-  function restoreDay(planId: string, day: PlanDay, index: number): Promise<void> {
+  /** 放回草稿；儲存中、已換成別份課表或放不回去時拒絕，避免誤報已復原。 */
+  function restoreDraft(
+    planId: string,
+    restore: (value: TrainingPlan) => TrainingPlan,
+  ): Promise<void> {
     const current = plan.value;
     if (saving.value || current?.id !== planId) return Promise.reject(new Error('Stale undo'));
-    const next = insertPlanDay(current, day, index);
+    const next = restore(current);
     if (next === current) return Promise.reject(new Error('Stale undo'));
     change(() => next);
     return Promise.resolve();
@@ -129,10 +145,19 @@ export function usePlanEditor(id: () => string) {
     }));
   }
   function removeExercise(dayId: string, itemId: string) {
+    if (!plan.value || saving.value) return;
+    const planId = plan.value.id;
+    const exercises = plan.value.days.find((day) => day.id === dayId)?.exercises ?? [];
+    const index = exercises.findIndex((item) => item.id === itemId);
+    const item = exercises[index];
+    if (!item) return;
     changeDay(dayId, (day) => ({
       ...day,
-      exercises: day.exercises.filter((item) => item.id !== itemId),
+      exercises: day.exercises.filter((value) => value.id !== itemId),
     }));
+    notifyRemoved(catalogById.value.get(item.exerciseId)?.name ?? '未知動作', planId, (value) =>
+      insertPlanExercise(value, dayId, item, index),
+    );
   }
   function editExercise(
     dayId: string,
