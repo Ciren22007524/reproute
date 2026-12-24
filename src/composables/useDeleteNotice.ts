@@ -11,13 +11,16 @@ const UNDO_FAILED = '無法復原，資料可能已在其他分頁修改，請�
 export function useDeleteNotice() {
   const $q = useQuasar();
 
-  /** 通知已完成的動作；按「復原」時執行 restore，失敗時用 describeError 說明原因。 */
+  /**
+   * 通知已完成的動作；按「復原」時執行 restore，失敗時用 describeError 說明原因。
+   * @returns 提前關閉通知的函式，供復原只在目前頁面有效時使用
+   */
   function notifyUndoable(
     message: string,
     restore: () => Promise<void>,
     describeError: (cause: unknown) => string = () => UNDO_FAILED,
-  ) {
-    $q.notify({
+  ): () => void {
+    return $q.notify({
       message,
       type: 'info',
       timeout: UNDO_TIMEOUT_MS,

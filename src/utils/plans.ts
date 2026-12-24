@@ -57,6 +57,14 @@ export function updatePlanDay(
   return { ...plan, days: plan.days.map((day) => (day.id === dayId ? update(day) : day)) };
 }
 
+/** 把剛刪除的訓練日放回原本的位置；天數已變少時放到最後，已存在時維持原課表。 */
+export function insertPlanDay(plan: TrainingPlan, day: PlanDay, index: number): TrainingPlan {
+  if (plan.days.some((item) => item.id === day.id)) return plan;
+  const days = [...plan.days];
+  days.splice(index, 0, day);
+  return { ...plan, days };
+}
+
 /** 儲存前驗證全部資料；空白草稿可以編輯，但不可儲存。 */
 export function planError(
   plan: TrainingPlan,
