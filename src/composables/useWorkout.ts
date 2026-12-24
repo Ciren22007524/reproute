@@ -32,6 +32,7 @@ import { warmupHint } from '@/utils/warmup';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
+import { createAutosave } from '@/utils/autosave';
 import { allSetsDone, findNextSet, restSeconds } from '@/utils/restTime';
 import { useDeleteNotice } from './useDeleteNotice';
 import { useRestTimer } from './useRestTimer';
@@ -343,6 +344,43 @@ export function useWorkout() {
     error.value = '';
   }
 
+  function saveFailed(cause: unknown) {
+    conflict.value = cause instanceof WorkoutConflictError;
+    error.value = conflict.value
+      ? '其他分頁已更新或結束此訓練。草稿保留，請確認需要的內容後重新載入。'
+      : '儲存失敗，草稿保留，請確認儲存空間後重試。';
+  }
+  /** 輸入後自動儲存；不鎖定畫面，儲存期間仍可繼續輸入。 */
+  const autosave = createAutosave(
+    () =>
+      !!workout.value &&
+      dirty.value &&
+      !busy.value &&
+      !conflict.value &&
+      !workoutError(workout.value),
+    async () => {
+      const draft = workout.value;
+      if (!draft) return;
+      try {
+        const saved = await saveWorkout(draft, draft.updatedAt);
+        if (workout.value?.id !== saved.id) return;
+        // 儲存期間可能又改了內容，只更新版本，不蓋掉新的輸入
+        workout.value = { ...workout.value, updatedAt: saved.updatedAt };
+        snapshot.value = JSON.stringify(saved);
+        error.value = '';
+      } catch (cause) {
+        saveFailed(cause);
+      }
+    },
+  );
+  watch(workout, () => {
+    if (dirty.value) autosave.schedule();
+  });
+  /** 切到其他 App 時系統可能直接關掉頁面，先存起來。 */
+  function saveWhenHidden() {
+    if (document.visibilityState === 'hidden') void autosave.flush();
+  }
+
   /** 儲存成功回傳 true；quiet 時由呼叫端自行通知。 */
   async function persist(finish = false, quiet = false): Promise<boolean> {
     if (!workout.value || busy.value || conflict.value) return false;
@@ -354,6 +392,7 @@ export function useWorkout() {
     error.value = '';
     busy.value = true;
     try {
+      await autosave.settle();
       const saved = await saveWorkout(workout.value, workout.value.updatedAt, finish);
       accept(saved);
       if (finish) {
@@ -364,10 +403,7 @@ export function useWorkout() {
       } else if (!quiet) $q.notify({ type: 'positive', message: '訓練進度已儲存' });
       return true;
     } catch (cause) {
-      conflict.value = cause instanceof WorkoutConflictError;
-      error.value = conflict.value
-        ? '其他分頁已更新或結束此訓練。草稿保留，請確認需要的內容後重新載入。'
-        : '儲存失敗，草稿保留，請確認儲存空間後重試。';
+      saveFailed(cause);
       return false;
     } finally {
       busy.value = false;
@@ -395,7 +431,7 @@ export function useWorkout() {
     if (next !== current) await apply(next);
   }
 
-  /** 完成本組時保存整份有效草稿；失敗時仍可用儲存進度重試。 */
+  /** 完成本組時保存整份有效草稿；失敗時草稿保留，可以重試。 */
   async function toggle(setId: string) {
     if (!workout.value || busy.value || conflict.value) return;
     const row = workout.value.exercises.find((item) => item.sets.some((set) => set.id === setId));
@@ -447,10 +483,11 @@ export function useWorkout() {
   }
   /** 直接放棄並提供復原，不先跳確認；還沒儲存的輸入會一起復原。 */
   async function discard() {
-    const current = workout.value;
-    if (!current || busy.value) return;
+    if (!workout.value || busy.value) return;
     busy.value = true;
     try {
+      await autosave.settle();
+      const current = workout.value;
       const discarded = await deleteWorkout(current);
       accept(null);
       error.value = '';
@@ -470,13 +507,16 @@ export function useWorkout() {
       busy.value = false;
     }
   }
-  function confirmLeave(): boolean | Promise<boolean> {
+  /** 離開前先存好；只有輸入有誤或存不進去時才詢問。 */
+  async function confirmLeave(): Promise<boolean> {
     if (!dirty.value) return true;
     if (busy.value) return false;
+    await autosave.flush();
+    if (!dirty.value) return true;
     return new Promise((resolve) => {
       $q.dialog({
         title: '尚未儲存',
-        message: '這些修改尚未儲存，確定要捨棄嗎？已儲存的訓練仍可接續。',
+        message: '有數值不正確或無法儲存，要捨棄這些修改嗎？已儲存的訓練仍可接續。',
         cancel: { label: '繼續編輯' },
         ok: { label: '捨棄修改', color: 'negative' },
       })
@@ -495,8 +535,14 @@ export function useWorkout() {
     }
   }
   onBeforeRouteLeave(confirmLeave);
-  onMounted(() => window.addEventListener('beforeunload', beforeUnload));
-  onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
+  onMounted(() => {
+    window.addEventListener('beforeunload', beforeUnload);
+    document.addEventListener('visibilitychange', saveWhenHidden);
+  });
+  onBeforeUnmount(() => {
+    window.removeEventListener('beforeunload', beforeUnload);
+    document.removeEventListener('visibilitychange', saveWhenHidden);
+  });
   return {
     planId,
     dayId,
