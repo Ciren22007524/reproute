@@ -126,6 +126,45 @@ export async function saveWorkout(
     return copy;
   });
 }
+/**
+ * 修正已完成紀錄中打錯的數值；只接受已完成組的重量、次數與強度，
+ * 訓練時間、動作、組數與完成狀態一律保留資料庫裡的內容。
+ */
+export async function updateWorkoutRecord(
+  draft: Workout,
+  expectedUpdatedAt: number,
+): Promise<Workout> {
+  const error = workoutError(draft);
+  if (error) throw new Error(error);
+  const edited = new Map(
+    draft.exercises.flatMap((row) => row.sets.map((set) => [set.id, set] as const)),
+  );
+  return db.transaction('rw', db.workouts, async () => {
+    const current = await db.workouts.get(draft.id);
+    if (
+      current?.status !== 'completed' ||
+      current.deletedAt ||
+      current.updatedAt !== expectedUpdatedAt
+    )
+      throw new WorkoutConflictError();
+    const updated: Workout = {
+      ...current,
+      updatedAt: Math.max(Date.now(), current.updatedAt + 1),
+      exercises: current.exercises.map((row) => ({
+        ...row,
+        sets: row.sets.map((set) => {
+          const next = edited.get(set.id);
+          if (!set.completed || !next) return set;
+          const { weightKg, actual, effortKind, effort } = next;
+          return { ...set, weightKg, actual, effortKind, effort };
+        }),
+      })),
+    };
+    if (workoutError(updated)) throw new Error('Invalid record');
+    await db.workouts.put(updated);
+    return updated;
+  });
+}
 /** 放棄進行中訓練或刪除歷史，保留軟刪除標記；回傳刪除後的版本，供復原比對。 */
 export async function deleteWorkout(workout: Workout): Promise<Workout> {
   return db.transaction('rw', db.workouts, async () => {
@@ -200,9 +239,14 @@ export function restoreDiscardedWorkout(
 ): Promise<void> {
   return reactivate(discarded, 'discarded', exercises);
 }
-/** 復原剛結束的訓練，回到進行中接著練。 */
-export function reopenWorkout(finished: Workout): Promise<void> {
-  return reactivate(finished, 'completed', finished.exercises);
+/** 復原剛結束的訓練，回到進行中接著練；結束後在紀錄頁修正過的數值一起保留。 */
+export async function reopenWorkout(finished: Workout): Promise<void> {
+  await db.transaction('rw', db.workouts, async () => {
+    const current = await db.workouts.get(finished.id);
+    if (!current || current.deletedAt || current.endedAt !== finished.endedAt)
+      throw new WorkoutConflictError();
+    await reactivate(current, 'completed', current.exercises);
+  });
 }
 /** 復原剛刪除的歷史紀錄；刪除後又被改過就拒絕。放棄的訓練用 restoreDiscardedWorkout。 */
 export async function restoreWorkout(deleted: Workout): Promise<void> {
