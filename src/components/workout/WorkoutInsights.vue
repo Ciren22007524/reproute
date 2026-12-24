@@ -67,8 +67,9 @@ const props = defineProps<{
   /** 已完成的本機訓練。 */
   workouts: readonly Workout[];
 }>();
-const exerciseId = ref<string | null>(null);
-const gymId = ref<string | null>(null);
+/** 使用者改選的動作與廠區；沒改過時用最近一次的。 */
+const pickedExercise = ref<string | null>(null);
+const pickedGym = ref<string | null>(null);
 const exerciseOptions = computed(() =>
   Array.from(
     new Map(
@@ -93,6 +94,18 @@ const gymOptions = computed(() =>
     ([value, label]) => ({ label, value }),
   ),
 );
+/** 選項由最近的訓練往前排，預設看最近有負重紀錄的動作，打開就有內容。 */
+const exerciseId = computed({
+  get: () =>
+    pickedExercise.value ??
+    exerciseOptions.value.find((item) => trainingTrend(props.workouts, item.value).length)?.value ??
+    null,
+  set: (value) => (pickedExercise.value = value),
+});
+const gymId = computed({
+  get: () => pickedGym.value ?? gymOptions.value[0]?.value ?? null,
+  set: (value) => (pickedGym.value = value),
+});
 const points = computed(() =>
   exerciseId.value ? trainingTrend(props.workouts, exerciseId.value) : [],
 );
