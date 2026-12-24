@@ -11,12 +11,12 @@
     <template v-else-if="workout">
       <WorkoutSummary :workout="workout" />
       <div class="q-mb-sm">{{ dirty ? '尚有未儲存修改' : '進度已儲存，可稍後接續' }}</div>
-      <q-banner v-if="restSeconds > 0" class="q-mb-sm bg-grey-2">
-        組間休息剩 {{ restSeconds }} 秒
-        <template #action
-          ><q-btn flat class="tap-target" label="結束休息" @click="stopRest"
-        /></template>
-      </q-banner>
+      <RestBar
+        v-if="restSeconds > 0 && !error"
+        :seconds="restSeconds"
+        :next="nextSet"
+        @stop="stopRest"
+      />
       <WorkoutExercises
         :suggestions="suggestions"
         :plate-row-ids="plateRowIds"
@@ -148,6 +148,7 @@
   </q-page>
 </template>
 <script setup lang="ts">
+import RestBar from '@/components/workout/RestBar.vue';
 import QuickExercisePicker from '@/components/workout/QuickExercisePicker.vue';
 import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
@@ -190,6 +191,7 @@ const {
   plateRowIds,
   warmups,
   restSeconds,
+  nextSet,
   stopRest,
   apply,
 } = useWorkout();

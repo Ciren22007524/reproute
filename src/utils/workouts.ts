@@ -198,11 +198,16 @@ export function completionValues(
   };
 }
 
-/** 完成按鈕的文字，直接寫出會記錄的數值，按之前就看得到。 */
-export function completionLabel(row: WorkoutExercise, set: WorkoutSet): string {
+/** 這一組會記錄的重量與次數或秒數，例如「20 kg × 10 次」。 */
+export function setAmount(row: WorkoutExercise, set: WorkoutSet): string {
   const { weightKg, actual } = completionValues(row, set);
   const amount = `${actual} ${row.targetUnit === 'reps' ? '次' : '秒'}`;
-  return `完成本組（${weightKg ? `${weightKg} kg × ` : ''}${amount}）`;
+  return `${weightKg ? `${weightKg} kg × ` : ''}${amount}`;
+}
+
+/** 完成按鈕的文字，直接寫出會記錄的數值，按之前就看得到。 */
+export function completionLabel(row: WorkoutExercise, set: WorkoutSet): string {
+  return `完成本組（${setAmount(row, set)}）`;
 }
 
 /** 只計入完成的組；計時動作不混入公斤次數總量。 */

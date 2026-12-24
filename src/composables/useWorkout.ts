@@ -32,7 +32,7 @@ import { warmupHint } from '@/utils/warmup';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
-import { allSetsDone, restSeconds } from '@/utils/restTime';
+import { allSetsDone, nextSetText, restSeconds } from '@/utils/restTime';
 import { useDeleteNotice } from './useDeleteNotice';
 import { useRestTimer } from './useRestTimer';
 import {
@@ -70,6 +70,11 @@ export function useWorkout() {
   const catalog = shallowRef<Exercise[]>([]);
   const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const rest = useRestTimer();
+  /** 最近完成一組的動作列，用來找休息後的下一組。 */
+  const lastRowId = ref<string | null>(null);
+  const nextSet = computed(() =>
+    workout.value ? nextSetText(workout.value, lastRowId.value) : '',
+  );
   const { notifyUndoable, UNDO_FAILED } = useDeleteNotice();
   const { remindAfterFinish } = useBackupReminder();
   useScreenWakeLock(computed(() => workout.value?.status === 'active'));
@@ -386,8 +391,10 @@ export function useWorkout() {
     error.value = workoutError(next) ?? '';
     if (error.value) return;
     workout.value = next;
+    lastRowId.value = row.id;
+    // 按鈕變色與休息倒數已能看出存好了，不再跳通知蓋住下一組的按鈕
     // 整堂最後一組做完就不用再休息
-    if ((await persist()) && !set.completed && !allSetsDone(next))
+    if ((await persist(false, true)) && !set.completed && !allSetsDone(next))
       rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)));
     else rest.stop();
   }
@@ -493,6 +500,7 @@ export function useWorkout() {
     plateRowIds,
     warmups,
     restSeconds: rest.seconds,
+    nextSet,
     stopRest: rest.stop,
     apply,
     start,
