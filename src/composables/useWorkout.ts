@@ -51,6 +51,8 @@ import {
 
 /** 復原結束或放棄的次數；離開後又回到今日訓練才按復原時，讓目前的頁面重新載入。 */
 const restoredCount = ref(0);
+/** 最近完成一組的動作列，用來找休息後的下一組；放在模組層，切換分頁回來仍從同一個動作接著做。 */
+const lastRowId = ref<string | null>(null);
 
 /** 提供今日訓練頁所需狀態；只有資料存取層會碰 IndexedDB。 */
 export function useWorkout() {
@@ -73,8 +75,6 @@ export function useWorkout() {
   const catalog = shallowRef<Exercise[]>([]);
   const catalogById = computed(() => new Map(catalog.value.map((item) => [item.id, item])));
   const rest = useRestTimer();
-  /** 最近完成一組的動作列，用來找休息後的下一組。 */
-  const lastRowId = ref<string | null>(null);
   const nextSet = computed(() =>
     workout.value ? findNextSet(workout.value, lastRowId.value) : undefined,
   );
@@ -115,7 +115,7 @@ export function useWorkout() {
   );
   watch(
     () => workout.value?.id,
-    () => rest.stop(),
+    (id) => rest.keepFor(id),
   );
   const dirty = computed(() => !!workout.value && JSON.stringify(workout.value) !== snapshot.value);
   const planOptions = computed(() =>
@@ -199,6 +199,8 @@ export function useWorkout() {
       if (!gymPreselected) gymId.value = defaultGym(allGyms, completed)?.id ?? null;
       gymPreselected = true;
       accept(active ?? null);
+      // 訓練可能已在其他分頁結束，此時 id 沒有變化，watch 不會觸發
+      rest.keepFor(active?.id);
     } catch {
       error.value = '無法讀取本機資料，請確認瀏覽器可儲存資料後重試。';
     } finally {
@@ -457,7 +459,7 @@ export function useWorkout() {
     // 按鈕變色與休息倒數已能看出存好了，不再跳通知蓋住下一組的按鈕
     // 整堂最後一組做完就不用再休息
     if ((await persist(false, true)) && !set.completed && !allSetsDone(next))
-      rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)));
+      rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)), next.id);
     else rest.stop();
   }
   /** 至少完成一組就直接結束並保存，不先跳確認。 */
