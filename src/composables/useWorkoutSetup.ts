@@ -5,6 +5,7 @@ import type { Exercise } from '@/types/exercise';
 import type { TrainingPlan } from '@/types/plan';
 import type { Workout } from '@/types/workout';
 import { gymAdjustments } from '@/utils/gymAdjustments';
+import { knownInventory } from '@/utils/inventory';
 import { nextPlanDay } from '@/utils/planRotation';
 
 /** 選項由呼叫端載入後放進 plans 與 gyms；換課表時自動選下一個訓練日。 */
@@ -28,6 +29,8 @@ export function useWorkoutSetup(
     selectedPlan.value?.days.find((item) => item.id === dayId.value),
   );
   const selectedGym = computed(() => gyms.value.find((item) => item.id === gymId.value));
+  /** 選取廠區的器材；沒選或還沒清點過時為 undefined。 */
+  const selectedInventory = computed(() => knownInventory(selectedGym.value?.inventory));
   const dayOptions = computed(
     () => selectedPlan.value?.days.map((day) => ({ label: day.name, value: day.id })) ?? [],
   );
@@ -67,6 +70,7 @@ export function useWorkoutSetup(
     selectedDay,
     selectedGym,
     rotation,
+    selectedInventory,
     planOptions,
     dayOptions,
     rotationHint,
