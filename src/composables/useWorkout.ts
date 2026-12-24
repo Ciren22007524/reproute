@@ -25,6 +25,7 @@ import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan, nextPlanDay } from '@/utils/planRotation';
+import { defaultGym } from '@/utils/defaultGym';
 import { gymAdjustments } from '@/utils/gymAdjustments';
 import { usesBarbellPlates } from '@/utils/plates';
 import { warmupHint } from '@/utils/warmup';
@@ -57,6 +58,7 @@ export function useWorkout() {
   const planId = ref<string | null>(null);
   const dayId = ref<string | null>(null);
   const gymId = ref<string | null>(null);
+  let gymPreselected = false;
   const workout = shallowRef<Workout | null>(null);
   const loading = ref(true);
   const busy = ref(false);
@@ -175,6 +177,9 @@ export function useWorkout() {
       gyms.value = allGyms;
       // 已選好的課表不更動；第一次載入才自動選，訓練日由 planId 的 watch 帶出
       planId.value ??= defaultPlan(allPlans, completed, route.query.plan)?.id ?? null;
+      // 只在第一次載入預選廠區；之後使用者清空就維持不選
+      if (!gymPreselected) gymId.value = defaultGym(allGyms, completed)?.id ?? null;
+      gymPreselected = true;
       accept(active ?? null);
     } catch {
       error.value = '無法讀取本機資料，請確認瀏覽器可儲存資料後重試。';
