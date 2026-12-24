@@ -56,13 +56,15 @@ export function useEquipmentBusy(
   }
 
   async function report(rowId: string) {
-    const current = workout.value;
+    let current = workout.value;
     const row = current?.exercises.find((item) => item.id === rowId);
     if (!current || !row || !reportable.value.includes(rowId)) return;
     let result = handleBusy(current, rowId, exerciseById.value, exercises.value, inventory.value);
     if (result.action === 'substituted') {
       const history = await listWorkouts().catch(() => []);
-      if (workout.value !== current) return;
+      // 等待期間自動儲存可能剛好完成，改用最新內容處理，不能讓這一下沒反應
+      if (workout.value?.id !== current.id || !reportable.value.includes(rowId)) return;
+      current = workout.value;
       result = handleBusy(
         current,
         rowId,
@@ -76,6 +78,7 @@ export function useEquipmentBusy(
       ...result.workout,
       busyReports: [...(current.busyReports ?? []), Date.now()].slice(-MAX_WORKOUT_SETS),
     };
+    const before = current;
     if (!(await apply(after))) return;
     $q.notify({
       type: 'info',
@@ -85,7 +88,7 @@ export function useEquipmentBusy(
           : result.action === 'postponed'
             ? `${row.name}往後排，先做${result.next.name}`
             : `${row.name}換成${result.substitute.name}`,
-      actions: [{ label: '復原', color: 'white', handler: () => void undo(current, after) }],
+      actions: [{ label: '復原', color: 'white', handler: () => void undo(before, after) }],
     });
   }
 
