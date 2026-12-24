@@ -30,12 +30,12 @@ export async function saveCustomExercise(
   await updateCustomExercise(previous, (current) => ({ ...current, ...draft }));
 }
 
-/** 封存或恢復選單可見性，仍保留動作識別與內容。 */
+/** 封存或恢復選單可見性，仍保留動作識別與內容；回傳更新後的動作，供復原比對版本。 */
 export async function setCustomExerciseArchived(
   previous: Exercise,
   archived: boolean,
-): Promise<void> {
-  await updateCustomExercise(previous, (current) => {
+): Promise<Exercise> {
+  return updateCustomExercise(previous, (current) => {
     const next = { ...current };
     if (archived) next.archived = true;
     else delete next.archived;
@@ -43,11 +43,16 @@ export async function setCustomExerciseArchived(
   });
 }
 
-async function updateCustomExercise(previous: Exercise, update: (current: Exercise) => Exercise) {
-  await db.transaction('rw', db.customExercises, async () => {
+function updateCustomExercise(
+  previous: Exercise,
+  update: (current: Exercise) => Exercise,
+): Promise<Exercise> {
+  return db.transaction('rw', db.customExercises, async () => {
     const current = await db.customExercises.get(previous.id);
     if (!current || current.updatedAt !== previous.updatedAt) throw new ExerciseConflictError();
     const updatedAt = Math.max(Date.now(), (current.updatedAt ?? 0) + 1);
-    await db.customExercises.put(parseCustomExercise({ ...update(current), updatedAt }));
+    const updated = parseCustomExercise({ ...update(current), updatedAt });
+    await db.customExercises.put(updated);
+    return updated;
   });
 }

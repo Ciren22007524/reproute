@@ -13,9 +13,11 @@ import { exercises } from '@/data/exercises';
 import type { Gym } from '@/types/domain';
 import { filterExercises } from '@/utils/exercises';
 import { knownInventory } from '@/utils/inventory';
+import { useDeleteNotice } from './useDeleteNotice';
 
 /** 提供搜尋、動作模式與廠區器材篩選。 */
 export function useExerciseCatalog() {
+  const { notifyUndoable } = useDeleteNotice();
   const keyword = ref<string | null>('');
   const pattern = ref<string | null>(null);
   const gymId = ref<string | null>(null);
@@ -64,7 +66,11 @@ export function useExerciseCatalog() {
     if (saving.value) return;
     saving.value = true;
     try {
-      await setCustomExerciseArchived(item, !item.archived);
+      const updated = await setCustomExerciseArchived(item, !item.archived);
+      notifyUndoable(`已${updated.archived ? '封存' : '恢復'}「${item.name}」`, async () => {
+        await setCustomExerciseArchived(updated, !updated.archived);
+        await reload();
+      });
       await reload();
     } catch (cause) {
       if (cause instanceof ExerciseConflictError) {
