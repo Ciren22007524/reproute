@@ -58,7 +58,6 @@
 ## 之後可以做
 
 - 休息倒數在重新整理頁面後保留（目前只在切換分頁時保留）
-- `src/composables/useWorkout.ts` 超過 500 行，可依職責拆分
 - 逐筆雙向同步（目前雲端只存整份備份，見 `docs/decisions.md` 2026-12-22）
 - 訓練回顧接 LLM（需求 F9 的延伸；需要 API key 放 Workers Secrets）
 
