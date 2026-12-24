@@ -35,6 +35,7 @@
       :unit="exercise.targetUnit"
       :busy="busy"
       :readonly="readonly"
+      :show-effort="readonly ? set.effort !== null : effortShown"
       :complete-label="completionLabel(exercise, set)"
       :can-remove="canRemoveWorkoutSet(exercise, set)"
       :weight-hint="plateRowIds?.has(exercise.id) ? plateHint(set.weightKg) : undefined"
@@ -55,11 +56,20 @@
       :disable="busy || !canAddSet"
       @click="emit('add-set', exercise.id)"
     />
+    <q-btn
+      v-if="!readonly && !effortShown"
+      flat
+      color="primary"
+      label="記錄 RIR／RPE"
+      class="tap-target q-mb-sm q-ml-sm"
+      :disable="busy"
+      @click="effortOpened = true"
+    />
     <div v-if="!readonly && !canAddSet" class="text-caption">已達本堂組數上限</div>
   </q-expansion-item>
 </template>
 <script setup lang="ts">
-import { shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { canRemoveWorkoutSet, completionLabel } from '@/utils/workouts';
 import { plateHint } from '@/utils/plates';
 import type { WorkoutExercise } from '@/types/workout';
@@ -68,6 +78,7 @@ const {
   exercises,
   reportable = [],
   readonly,
+  trackEffort,
   nextSetId,
 } = defineProps<{
   /** 訓練動作快照。 */
@@ -76,6 +87,8 @@ const {
   busy: boolean;
   /** 歷史唯讀。 */
   readonly: boolean;
+  /** 最近有在記 RIR／RPE，直接顯示欄位。 */
+  trackEffort?: boolean;
   /** 接下來要做的一組；改變時自動捲到那一組。 */
   nextSetId?: string | undefined;
   /** 可以回報器材被占用的動作列 id。 */
@@ -109,6 +122,10 @@ const emit = defineEmits<{
   /** 回報指定動作列的器材被占用。 */
   occupied: [rowId: string];
 }>();
+
+/** 本堂按過「記錄 RIR／RPE」；記過一次後，之後的訓練會自動顯示。 */
+const effortOpened = ref(false);
+const effortShown = computed(() => trackEffort || effortOpened.value);
 
 /** 使用者手動展開或收合的動作列；做完或取消完成後清掉，回到自動。 */
 const manual = shallowRef(new Map<string, boolean>());

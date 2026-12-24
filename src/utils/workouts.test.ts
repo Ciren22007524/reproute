@@ -9,6 +9,7 @@ import {
   removeWorkoutSet,
   newWorkout,
   reusableSetValues,
+  tracksEffort,
   updateSetWeight,
   updateWorkoutSet,
   workoutError,
@@ -104,13 +105,13 @@ describe('每組輸入', () => {
     day.exercises[0]!.sets = 5;
     const workout = newWorkout(plan, day.id, null);
     const [first, second, third, fourth, fifth] = workout.exercises[0]!.sets;
-    Object.assign(first!, { completed: true, weightKg: 0, actual: 10 });
+    Object.assign(first!, { completed: true, weightKg: 0, actual: 9 });
     Object.assign(third!, { completed: true, weightKg: 20, actual: 8 });
     Object.assign(fourth!, { completed: true, actual: null });
     Object.assign(fifth!, { effortKind: 'rpe', effort: 7 });
     const values = reusableSetValues(workout);
     expect([...values]).toEqual([
-      [second!.id, { weightKg: 0, actual: 10 }],
+      [second!.id, { weightKg: 0, actual: 9 }],
       [fifth!.id, { weightKg: 20, actual: 8 }],
     ]);
     const updated = updateWorkoutSet(workout, fifth!.id, values.get(fifth!.id)!);
@@ -235,5 +236,25 @@ describe('修改一組的重量', () => {
     const workout = weights([[60], [60]]);
     const row = workout.exercises[0]!;
     expect(removeWorkoutSet(workout, row.id, 's1').exercises[0]!.sets).toHaveLength(1);
+  });
+});
+
+describe('精簡每組欄位', () => {
+  it('和直接完成的數值相同時，不提供沿用上一組', () => {
+    const { plan, day } = fixture();
+    const workout = newWorkout(plan, day.id, null);
+    Object.assign(workout.exercises[0]!.sets[0]!, { completed: true, actual: 10, weightKg: 20 });
+    expect(reusableSetValues(workout).size).toBe(0);
+    workout.exercises[0]!.sets[0]!.actual = 8;
+    expect(reusableSetValues(workout).size).toBe(1);
+  });
+  it('最近五堂有記過 RIR／RPE 才算有在記，填 0 也算', () => {
+    const { plan, day } = fixture();
+    const blank = newWorkout(plan, day.id, null);
+    const tracked = newWorkout(plan, day.id, null);
+    tracked.exercises[0]!.sets[0]!.effort = 0;
+    expect(tracksEffort([])).toBe(false);
+    expect(tracksEffort([blank, tracked])).toBe(true);
+    expect(tracksEffort([blank, blank, blank, blank, blank, tracked])).toBe(false);
   });
 });
