@@ -143,6 +143,33 @@ export async function deleteWorkout(workout: Workout): Promise<Workout> {
     return deleted;
   });
 }
+/** 超過這段時間沒有任何紀錄，就當成忘記按結束（毫秒）。 */
+export const FORGOTTEN_AFTER_MS = 4 * 60 * 60 * 1000;
+
+/** 進行中的訓練是否已經放著沒動太久。 */
+export function isForgotten(workout: Workout, now = Date.now()): boolean {
+  return workout.status === 'active' && now - workout.updatedAt >= FORGOTTEN_AFTER_MS;
+}
+
+/**
+ * 收掉忘記按結束的訓練：有完成的組就保存，一組都沒做就放棄；沒有需要處理的回傳 undefined。
+ * 結束時間用最後一次紀錄的時間，訓練時間才不會變成一整天。
+ */
+export async function closeForgottenWorkout(now = Date.now()): Promise<Workout | undefined> {
+  return db.transaction('rw', db.workouts, async () => {
+    const current = await getActiveWorkout();
+    if (!current || !isForgotten(current, now)) return undefined;
+    if (!workoutSummary(current).completed) return deleteWorkout(current);
+    const finished: Workout = {
+      ...current,
+      status: 'completed',
+      endedAt: current.updatedAt,
+      updatedAt: now,
+    };
+    await db.workouts.put(finished);
+    return finished;
+  });
+}
 /** 把剛結束或放棄的訓練改回進行中；已有另一堂進行中，或之後又被改過就拒絕。 */
 async function reactivate(
   previous: Workout,
