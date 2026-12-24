@@ -42,6 +42,7 @@ import {
   completionValues,
   removeWorkoutSet,
   reusableSetValues,
+  tracksEffort,
   updateSetWeight,
   updateWorkoutSet,
   workoutError,
@@ -331,6 +332,10 @@ export function useWorkout() {
     }
     if (!conflict.value) error.value = '';
   }
+  /** 本堂或最近幾堂有記 RIR／RPE。 */
+  const trackEffort = computed(() =>
+    tracksEffort(workout.value ? [workout.value, ...history.value] : history.value),
+  );
   const reusableValues = computed(() =>
     workout.value ? reusableSetValues(workout.value) : undefined,
   );
@@ -574,6 +579,7 @@ export function useWorkout() {
     startQuick,
     addQuickExercise,
     edit,
+    trackEffort,
     reusableSetIds,
     repeatSet,
     canAddSet,

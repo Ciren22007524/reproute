@@ -24,7 +24,7 @@
           type="number"
           min="0"
           step="any"
-          label="重量（kg，可留白）"
+          label="重量（kg）"
           :hint="weightHint"
           :model-value="set.weightKg"
           :disable="busy || readonly"
@@ -42,6 +42,7 @@
           @update:model-value="emit('edit', 'actual', $event)"
         />
         <q-select
+          v-if="showEffort"
           class="col-6 q-mt-sm"
           outlined
           label="強度方式"
@@ -53,6 +54,7 @@
           @update:model-value="emit('edit', 'effortKind', $event)"
         />
         <q-input
+          v-if="showEffort"
           class="col-6 q-mt-sm"
           outlined
           type="number"
@@ -103,6 +105,8 @@ defineProps<{
   canRepeat?: boolean;
   /** 此組仍空白且移除後至少有一組。 */
   canRemove?: boolean;
+  /** 顯示 RIR／RPE 欄位。 */
+  showEffort: boolean;
   /** 完成按鈕的文字，包含會記錄的數值。 */
   completeLabel: string;
   /** 重量下方的提示，例如每邊槓片；undefined 時不預留提示的空間。 */

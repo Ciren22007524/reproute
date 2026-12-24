@@ -182,7 +182,10 @@ export function updateSetWeight(workout: Workout, setId: string, weightKg: numbe
   };
 }
 
-/** 為每個未完成組找同一動作列中前面最近完成組的重量與實際次數或秒數。 */
+/**
+ * 為每個未完成組找同一動作列中前面最近完成組的重量與實際次數或秒數；
+ * 和直接按「完成本組」會記錄的數值相同時不列入，少一個多餘的按鈕。
+ */
 export function reusableSetValues(
   workout: Workout,
 ): Map<string, Pick<WorkoutSet, 'weightKg' | 'actual'>> {
@@ -193,7 +196,10 @@ export function reusableSetValues(
       if (set.completed) {
         if (!workoutSetError(set)) previous = set;
       } else if (previous) {
-        values.set(set.id, { weightKg: previous.weightKg, actual: previous.actual });
+        const { weightKg, actual } = previous;
+        const direct = completionValues(exercise, set);
+        if (direct.weightKg !== weightKg || direct.actual !== actual)
+          values.set(set.id, { weightKg, actual });
       }
     }
   }
@@ -226,6 +232,18 @@ export function setAmount(row: WorkoutExercise, set: WorkoutSet): string {
 /** 完成按鈕的文字，直接寫出會記錄的數值，按之前就看得到。 */
 export function completionLabel(row: WorkoutExercise, set: WorkoutSet): string {
   return `完成本組（${setAmount(row, set)}）`;
+}
+
+/** 最近幾堂有沒有在記 RIR／RPE；有在記的人才顯示欄位。 */
+const EFFORT_LOOKBACK = 5;
+
+/** @param workouts 由新到舊 */
+export function tracksEffort(workouts: readonly Workout[]): boolean {
+  return workouts
+    .slice(0, EFFORT_LOOKBACK)
+    .some((workout) =>
+      workout.exercises.some((row) => row.sets.some((set) => set.effort !== null)),
+    );
 }
 
 /** 只計入完成的組；計時動作不混入公斤次數總量。 */

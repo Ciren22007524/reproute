@@ -18,6 +18,7 @@
         @stop="stopRest"
       />
       <WorkoutExercises
+        :track-effort="trackEffort"
         :next-set-id="nextSet?.set.id"
         :suggestions="suggestions"
         :plate-row-ids="plateRowIds"
@@ -176,6 +177,7 @@ const {
   startQuick,
   addQuickExercise,
   edit,
+  trackEffort,
   reusableSetIds,
   repeatSet,
   canAddSet,
