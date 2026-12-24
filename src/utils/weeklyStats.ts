@@ -29,18 +29,23 @@ function shiftWeeks(start: number, weeks: number): number {
   return date.getTime();
 }
 
+/** 時間是否落在 now 所在的那一週。 */
+export function inWeek(time: number, now: number): boolean {
+  const start = weekStart(now);
+  return time >= start && time < shiftWeeks(start, 1);
+}
+
 /** 計算本週摘要；只看已完成的紀錄。 */
 export function weeklyStats(workouts: readonly Workout[], now: number): WeeklyStats {
   const completed = workouts.filter((item) => item.status === 'completed');
   const thisWeek = weekStart(now);
-  const nextWeek = shiftWeeks(thisWeek, 1);
   let sessions = 0;
   let sets = 0;
   let volumeKg = 0;
   const weeks = new Set<number>();
   for (const workout of completed) {
     weeks.add(weekStart(workout.startedAt));
-    if (workout.startedAt < thisWeek || workout.startedAt >= nextWeek) continue;
+    if (!inWeek(workout.startedAt, now)) continue;
     sessions += 1;
     for (const row of workout.exercises) {
       for (const set of row.sets) {
