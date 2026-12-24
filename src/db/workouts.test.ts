@@ -18,6 +18,7 @@ import {
   saveWorkout,
   startQuickWorkout,
   startWorkout,
+  updateWorkoutRecord,
   WorkoutConflictError,
   WorkoutPreviewConflictError,
 } from './workouts';
@@ -123,6 +124,53 @@ describe('結束與復原訓練', () => {
     await deleteWorkout(finished);
     await expect(reopenWorkout(finished)).rejects.toBeInstanceOf(WorkoutConflictError);
     expect(await getActiveWorkout()).toBeUndefined();
+  });
+});
+
+describe('修正已完成的紀錄', () => {
+  /** 把第一組改成指定內容。 */
+  function changed(patch: Partial<Workout['exercises'][0]['sets'][0]>, extra = {}): Workout {
+    const workout = { ...sampleWorkout('completed'), ...extra };
+    Object.assign(workout.exercises[0]!.sets[0]!, patch);
+    return workout;
+  }
+
+  it('只寫入已完成組的數值，時間、名稱、組數與完成狀態都不變', async () => {
+    await db.workouts.add(sampleWorkout('completed'));
+    const draft = changed({ weightKg: 20, actual: 8, effort: 1 }, { endedAt: 1, planName: '亂改' });
+    Object.assign(draft.exercises[0]!.sets[1]!, { actual: 99, completed: true });
+    draft.exercises[0]!.sets.push({ ...draft.exercises[0]!.sets[0]!, id: 's3' });
+    const saved = await updateWorkoutRecord(draft, CREATED_AT);
+    const expected = changed({ weightKg: 20, actual: 8, effort: 1 });
+    expect(saved).toEqual({ ...expected, updatedAt: saved.updatedAt });
+    expect(await getWorkout('workout')).toEqual(saved);
+  });
+
+  it('數值不正確時拒絕，紀錄不變', async () => {
+    await db.workouts.add(sampleWorkout('completed'));
+    for (const patch of [{ actual: null }, { actual: 0 }, { weightKg: -1 }])
+      await expect(updateWorkoutRecord(changed(patch), CREATED_AT)).rejects.toThrow();
+    expect(await getWorkout('workout')).toEqual(sampleWorkout('completed'));
+  });
+
+  it('版本不同、已刪除或還在進行中時拒絕', async () => {
+    await db.workouts.add(sampleWorkout('completed'));
+    const draft = changed({ actual: 8 });
+    await expect(updateWorkoutRecord(draft, CREATED_AT - 1)).rejects.toThrow(WorkoutConflictError);
+    const deleted = await deleteWorkout(sampleWorkout('completed'));
+    await expect(updateWorkoutRecord(draft, deleted.updatedAt)).rejects.toThrow(
+      WorkoutConflictError,
+    );
+    await db.workouts.put(sampleWorkout('active'));
+    await expect(updateWorkoutRecord(draft, CREATED_AT)).rejects.toThrow(WorkoutConflictError);
+  });
+
+  it('修正後仍可復原結束，修正的數值一起保留', async () => {
+    await db.workouts.add(sampleWorkout('completed'));
+    await updateWorkoutRecord(changed({ actual: 8 }), CREATED_AT);
+    await reopenWorkout(sampleWorkout('completed'));
+    const active = await getActiveWorkout();
+    expect(active?.exercises[0]?.sets[0]?.actual).toBe(8);
   });
 });
 

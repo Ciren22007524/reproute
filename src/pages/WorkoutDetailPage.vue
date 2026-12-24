@@ -1,4 +1,4 @@
-<!-- 已完成訓練的唯讀詳情，不以目前課表覆蓋歷史。 -->
+<!-- 已完成訓練的詳情，可修正打錯的數值；不以目前課表覆蓋歷史。 -->
 <template>
   <q-page padding>
     <q-banner v-if="error" role="alert"
@@ -18,7 +18,15 @@
       <q-banner v-else-if="recordsFailed" class="q-mb-sm"
         >無法比較個人紀錄，請重新載入後重試。</q-banner
       >
-      <WorkoutExercises :exercises="workout.exercises" :busy="false" :readonly="true" />
+      <div class="text-caption q-mb-sm">打錯的重量或次數可以直接改，會自動儲存。</div>
+      <WorkoutExercises
+        :exercises="workout.exercises"
+        :busy="false"
+        :readonly="true"
+        editable
+        :track-effort="trackEffort"
+        @edit="edit"
+      />
       <q-btn
         v-if="workout.quick"
         label="存成單堂課表"
@@ -47,7 +55,17 @@ const props = defineProps<{
   /** 訓練 id。 */
   id: string;
 }>();
-const { workout, records, recordsFailed, loading, error, reload, savingPlan, savePlan } =
-  useWorkoutDetail(() => props.id);
+const {
+  workout,
+  records,
+  recordsFailed,
+  trackEffort,
+  edit,
+  loading,
+  error,
+  reload,
+  savingPlan,
+  savePlan,
+} = useWorkoutDetail(() => props.id);
 const { bodyWeight, calories, editBodyWeight } = useBodyWeight(workout);
 </script>

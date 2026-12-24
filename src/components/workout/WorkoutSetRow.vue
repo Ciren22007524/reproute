@@ -27,7 +27,7 @@
           label="重量（kg）"
           :hint="weightHint"
           :model-value="set.weightKg"
-          :disable="busy || readonly"
+          :disable="busy || (readonly && !editable)"
           @update:model-value="emit('edit', 'weightKg', $event)"
         />
         <q-input
@@ -38,7 +38,7 @@
           step="1"
           :label="unit === 'reps' ? '實際次數' : '實際秒數'"
           :model-value="set.actual"
-          :disable="busy || readonly"
+          :disable="busy || (readonly && !editable)"
           @update:model-value="emit('edit', 'actual', $event)"
         />
         <q-select
@@ -50,7 +50,7 @@
           map-options
           :model-value="set.effortKind"
           :options="efforts"
-          :disable="busy || readonly"
+          :disable="busy || (readonly && !editable)"
           @update:model-value="emit('edit', 'effortKind', $event)"
         />
         <q-input
@@ -63,7 +63,7 @@
           :step="set.effortKind === 'rir' ? 1 : 0.5"
           :label="`${set.effortKind.toUpperCase()}（可留白）`"
           :model-value="set.effort"
-          :disable="busy || readonly"
+          :disable="busy || (readonly && !editable)"
           @update:model-value="emit('edit', 'effort', $event)"
         />
       </div>
@@ -99,8 +99,10 @@ defineProps<{
   unit: 'reps' | 'seconds';
   /** 寫入時鎖定輸入。 */
   busy: boolean;
-  /** 歷史唯讀。 */
+  /** 歷史模式：沒有完成、移除等訓練中的操作。 */
   readonly: boolean;
+  /** 歷史模式中可以修正這組的數值。 */
+  editable?: boolean;
   /** 同動作有可帶入的已完成組。 */
   canRepeat?: boolean;
   /** 此組仍空白且移除後至少有一組。 */

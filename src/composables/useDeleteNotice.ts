@@ -2,7 +2,7 @@
 import { useQuasar } from 'quasar';
 
 /** 通知停留時間（毫秒）；比一般通知久，誤刪時來得及按復原。 */
-const UNDO_TIMEOUT_MS = 10_000;
+export const UNDO_TIMEOUT_MS = 10_000;
 
 /** 復原失敗的一般說明。 */
 const UNDO_FAILED = '無法復原，資料可能已在其他分頁修改，請重新載入後查看';

@@ -143,6 +143,15 @@ export function workoutError(workout: Workout): string | undefined {
   return undefined;
 }
 
+/** 每組可以輸入的欄位。 */
+export type SetField = 'weightKg' | 'actual' | 'effort' | 'effortKind';
+
+/** 把輸入框的值轉成要更新的內容；清空代表沒填，換強度方式時清掉舊的數字。 */
+export function setPatch(field: SetField, value: string | number | null): Partial<WorkoutSet> {
+  if (field === 'effortKind') return { effortKind: value === 'rpe' ? 'rpe' : 'rir', effort: null };
+  return { [field]: value === null || value === '' ? null : Number(value) };
+}
+
 /** 僅更新一組，避免污染課表、其他動作與舊狀態。 */
 export function updateWorkoutSet(
   workout: Workout,

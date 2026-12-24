@@ -35,7 +35,8 @@
       :unit="exercise.targetUnit"
       :busy="busy"
       :readonly="readonly"
-      :show-effort="readonly ? set.effort !== null : effortShown"
+      :show-effort="effortShown || (readonly && set.effort !== null)"
+      :editable="editable && set.completed"
       :complete-label="completionLabel(exercise, set)"
       :can-remove="canRemoveWorkoutSet(exercise, set)"
       :weight-hint="plateRowIds?.has(exercise.id) ? plateHint(set.weightKg) : undefined"
@@ -70,7 +71,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue';
-import { canRemoveWorkoutSet, completionLabel } from '@/utils/workouts';
+import { canRemoveWorkoutSet, completionLabel, type SetField } from '@/utils/workouts';
 import { plateHint } from '@/utils/plates';
 import type { WorkoutExercise } from '@/types/workout';
 import WorkoutSetRow from './WorkoutSetRow.vue';
@@ -85,8 +86,10 @@ const {
   exercises: WorkoutExercise[];
   /** 儲存時暫停。 */
   busy: boolean;
-  /** 歷史唯讀。 */
+  /** 歷史模式：全部展開，沒有訓練中的操作。 */
   readonly: boolean;
+  /** 歷史模式中可以修正已完成組的數值。 */
+  editable?: boolean;
   /** 最近有在記 RIR／RPE，直接顯示欄位。 */
   trackEffort?: boolean;
   /** 接下來要做的一組；改變時自動捲到那一組。 */
@@ -106,11 +109,7 @@ const {
 }>();
 const emit = defineEmits<{
   /** 修改指定組。 */
-  edit: [
-    setId: string,
-    field: 'weightKg' | 'actual' | 'effort' | 'effortKind',
-    value: string | number | null,
-  ];
+  edit: [setId: string, field: SetField, value: string | number | null];
   /** 完成或取消指定組。 */
   toggle: [setId: string];
   /** 帶入前一個完成組的數值。 */
