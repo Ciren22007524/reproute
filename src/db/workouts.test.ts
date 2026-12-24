@@ -6,7 +6,9 @@ import { deleteGym } from './gyms';
 import { db } from './index';
 import {
   ActiveWorkoutError,
+  closeForgottenWorkout,
   deleteWorkout,
+  FORGOTTEN_AFTER_MS,
   getActiveWorkout,
   getWorkout,
   listWorkouts,
@@ -121,6 +123,42 @@ describe('結束與復原訓練', () => {
     await deleteWorkout(finished);
     await expect(reopenWorkout(finished)).rejects.toBeInstanceOf(WorkoutConflictError);
     expect(await getActiveWorkout()).toBeUndefined();
+  });
+});
+
+describe('忘記結束的訓練', () => {
+  const LATER = CREATED_AT + FORGOTTEN_AFTER_MS;
+
+  it('還沒超過時間、或沒有進行中的訓練時不處理', async () => {
+    expect(await closeForgottenWorkout(LATER)).toBeUndefined();
+    await db.workouts.add(sampleWorkout('active'));
+    expect(await closeForgottenWorkout(LATER - 1)).toBeUndefined();
+    expect(await getActiveWorkout()).toEqual(sampleWorkout('active'));
+  });
+
+  it('有完成的組時保存，結束時間是最後一次紀錄的時間', async () => {
+    const lastSaved = CREATED_AT + 3_600_000;
+    await db.workouts.add({ ...sampleWorkout('active'), updatedAt: lastSaved });
+    await closeForgottenWorkout(lastSaved + 86_400_000);
+    expect(await getActiveWorkout()).toBeUndefined();
+    expect(await listWorkouts()).toMatchObject([{ status: 'completed', endedAt: lastSaved }]);
+  });
+
+  it('一組都沒完成時放棄，不列入歷史', async () => {
+    const workout = sampleWorkout('active');
+    workout.exercises[0]!.sets[0]!.completed = false;
+    await db.workouts.add(workout);
+    expect(await closeForgottenWorkout(LATER)).toMatchObject({ status: 'discarded' });
+    expect(await getActiveWorkout()).toBeUndefined();
+    expect(await listWorkouts()).toEqual([]);
+  });
+
+  it('復原後回到進行中，不會馬上又被結束', async () => {
+    await db.workouts.add(sampleWorkout('active'));
+    const closed = await closeForgottenWorkout();
+    await reopenWorkout(closed!);
+    expect(await closeForgottenWorkout()).toBeUndefined();
+    expect(await getActiveWorkout()).toMatchObject({ id: 'workout', endedAt: null });
   });
 });
 

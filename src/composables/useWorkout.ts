@@ -7,10 +7,12 @@ import { listPlans } from '@/db/plans';
 import { listGyms } from '@/db/gyms';
 import {
   ActiveWorkoutError,
+  closeForgottenWorkout,
   deleteWorkout,
   reopenWorkout,
   restoreDiscardedWorkout,
   getActiveWorkout,
+  isForgotten,
   listWorkouts,
   saveWorkout,
   startWorkout,
@@ -141,6 +143,11 @@ export function useWorkout() {
     loading.value = true;
     error.value = '';
     try {
+      const closed = await closeForgottenWorkout();
+      if (closed) {
+        endProgress();
+        notifyForgotten(closed);
+      }
       const [active, allPlans, allGyms, completed, items] = await Promise.all([
         getActiveWorkout(),
         listPlans(),
@@ -339,9 +346,11 @@ export function useWorkout() {
   watch(workout, () => {
     if (dirty.value) autosave.schedule();
   });
-  /** 切到其他 App 時系統可能直接關掉頁面，先存起來。 */
-  function saveWhenHidden() {
+  /** 切到其他 App 時系統可能直接關掉頁面，先存起來；隔很久才回來時收掉忘記結束的訓練。 */
+  function onVisibilityChange() {
     if (document.visibilityState === 'hidden') void autosave.flush();
+    else if (workout.value && isForgotten(workout.value) && !dirty.value && !busy.value)
+      void load();
   }
 
   /** 儲存成功回傳 true；quiet 時由呼叫端自行通知。 */
@@ -445,6 +454,20 @@ export function useWorkout() {
       describeUndoError,
     );
   }
+  /** 通知已自動收掉忘記結束的訓練；按「復原」接著練。 */
+  function notifyForgotten(closed: Workout) {
+    const finished = closed.status === 'completed';
+    notifyUndoable(
+      `上次的「${closed.planName}／${closed.dayName}」忘了結束，${finished ? '已自動保存' : '沒有完成的組，已自動放棄'}`,
+      async () => {
+        await (finished
+          ? reopenWorkout(closed)
+          : restoreDiscardedWorkout(closed, closed.exercises));
+        restoredCount.value += 1;
+      },
+      describeUndoError,
+    );
+  }
   /** 結束或放棄無法復原的原因。 */
   function describeUndoError(cause: unknown): string {
     return cause instanceof ActiveWorkoutError ? '已有另一堂進行中的訓練，無法復原' : UNDO_FAILED;
@@ -506,11 +529,11 @@ export function useWorkout() {
   onBeforeRouteLeave(confirmLeave);
   onMounted(() => {
     window.addEventListener('beforeunload', beforeUnload);
-    document.addEventListener('visibilitychange', saveWhenHidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
   });
   onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', beforeUnload);
-    document.removeEventListener('visibilitychange', saveWhenHidden);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
   });
   return {
     planId,
