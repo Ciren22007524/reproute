@@ -45,15 +45,22 @@ export function trainingTrend(history: readonly Workout[], exerciseId: string): 
     .sort((a, b) => b.date - a.date);
 }
 
-function reserve(set: WorkoutSet): number | null {
-  if (set.effort === null) return null;
+/** 沒填強度時假設的餘力；當成力竭會讓不填的人每堂都被調輕。 */
+const ASSUMED_RESERVE = 2;
+
+/** 還能再做幾次。 */
+function reserve(set: WorkoutSet): number {
+  if (set.effort === null) return ASSUMED_RESERVE;
   return set.effortKind === 'rir' ? set.effort : 10 - set.effort;
 }
 
 function readyForIncrease(row: WorkoutExercise, target: number, weight: number): boolean {
   return row.sets.every(
     (set) =>
-      loadedSet(set) && set.weightKg === weight && set.actual >= target && (reserve(set) ?? 0) >= 2,
+      loadedSet(set) &&
+      set.weightKg === weight &&
+      set.actual >= target &&
+      reserve(set) >= ASSUMED_RESERVE,
   );
 }
 
@@ -109,7 +116,7 @@ export function loadSuggestion(
   ) {
     const increased = nextWeight(set.weightKg, step);
     return {
-      text: `${last}・建議加至 ${increased} kg（近兩堂全組達標，仍有至少 2 次餘力）`,
+      text: `${last}・建議加至 ${increased} kg（近兩堂全組達標）`,
       weightKg: increased,
     };
   }
@@ -122,8 +129,7 @@ export function loadSuggestion(
         weightKg: deload,
       };
   }
-  const estimate =
-    set.weightKg * (1 + (set.actual + Math.min(4, Math.max(0, reserve(set) ?? 0))) / 30);
+  const estimate = set.weightKg * (1 + (set.actual + Math.min(4, Math.max(0, reserve(set)))) / 30);
   const suggested = nearestWeight(estimate / (1 + (row.target + 2) / 30), step);
   if (suggested > 0 && suggested < set.weightKg)
     return {
