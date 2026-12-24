@@ -32,7 +32,7 @@ export interface WorkoutExercise {
   replacedFrom?: { exerciseId: string; name: string };
 }
 
-/** 一次訓練；同裝置僅一筆 active，結束後唯讀。 */
+/** 一次訓練；同裝置僅一筆 active，結束後只能修正已完成組的數值。 */
 export interface Workout {
   /** 前端 UUID。 */
   id: string;

@@ -20,7 +20,7 @@ import {
   WorkoutConflictError,
   WorkoutPreviewConflictError,
 } from '@/db/workouts';
-import type { Workout, WorkoutSet } from '@/types/workout';
+import type { Workout } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
 import {
   clearWorkoutProgress,
@@ -48,6 +48,8 @@ import {
   completionValues,
   removeWorkoutSet,
   reusableSetValues,
+  setPatch,
+  type SetField,
   updateSetWeight,
   updateWorkoutSet,
   workoutError,
@@ -318,21 +320,13 @@ export function useWorkout() {
     );
   }
 
-  function edit(
-    setId: string,
-    field: 'weightKg' | 'actual' | 'effort' | 'effortKind',
-    value: string | number | null,
-  ) {
+  function edit(setId: string, field: SetField, value: string | number | null) {
     if (!workout.value || busy.value) return;
-    const number = value === null || value === '' ? null : Number(value);
-    if (field === 'weightKg') workout.value = updateSetWeight(workout.value, setId, number);
-    else {
-      const patch: Partial<WorkoutSet> =
-        field === 'effortKind'
-          ? { effortKind: value === 'rpe' ? 'rpe' : 'rir', effort: null }
-          : { [field]: number };
-      workout.value = updateWorkoutSet(workout.value, setId, patch);
-    }
+    const patch = setPatch(field, value);
+    workout.value =
+      field === 'weightKg'
+        ? updateSetWeight(workout.value, setId, patch.weightKg ?? null)
+        : updateWorkoutSet(workout.value, setId, patch);
     if (!conflict.value) error.value = '';
   }
   const reusableValues = computed(() =>
