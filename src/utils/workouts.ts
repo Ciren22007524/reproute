@@ -182,6 +182,29 @@ export function reusableSetValues(
   return values;
 }
 
+/**
+ * 按「完成本組」時要記錄的數值：已填的照填的；沒填次數或秒數就用目標，
+ * 沒填重量就用同動作前面最近完成組的重量。
+ */
+export function completionValues(
+  row: WorkoutExercise,
+  set: WorkoutSet,
+): Pick<WorkoutSet, 'weightKg' | 'actual'> {
+  const index = row.sets.findIndex((item) => item.id === set.id);
+  const previous = row.sets.slice(0, Math.max(0, index)).findLast((item) => item.completed);
+  return {
+    weightKg: set.weightKg ?? previous?.weightKg ?? null,
+    actual: set.actual ?? row.target,
+  };
+}
+
+/** 完成按鈕的文字，直接寫出會記錄的數值，按之前就看得到。 */
+export function completionLabel(row: WorkoutExercise, set: WorkoutSet): string {
+  const { weightKg, actual } = completionValues(row, set);
+  const amount = `${actual} ${row.targetUnit === 'reps' ? '次' : '秒'}`;
+  return `完成本組（${weightKg ? `${weightKg} kg × ` : ''}${amount}）`;
+}
+
 /** 只計入完成的組；計時動作不混入公斤次數總量。 */
 export function workoutSummary(workout: Workout) {
   let completed = 0;

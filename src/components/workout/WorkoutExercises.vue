@@ -32,6 +32,7 @@
       :unit="exercise.targetUnit"
       :busy="busy"
       :readonly="readonly"
+      :complete-label="completionLabel(exercise, set)"
       :can-remove="canRemoveWorkoutSet(exercise, set)"
       :weight-hint="plateRowIds?.has(exercise.id) ? plateHint(set.weightKg) : undefined"
       @remove="emit('remove-set', exercise.id, set.id)"
@@ -55,7 +56,7 @@
   </q-expansion-item>
 </template>
 <script setup lang="ts">
-import { canRemoveWorkoutSet } from '@/utils/workouts';
+import { canRemoveWorkoutSet, completionLabel } from '@/utils/workouts';
 import { plateHint } from '@/utils/plates';
 import type { WorkoutExercise } from '@/types/workout';
 import WorkoutSetRow from './WorkoutSetRow.vue';

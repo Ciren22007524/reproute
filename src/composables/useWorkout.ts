@@ -38,6 +38,7 @@ import { useRestTimer } from './useRestTimer';
 import {
   MAX_WORKOUT_SETS,
   addWorkoutSet,
+  completionValues,
   removeWorkoutSet,
   reusableSetValues,
   updateWorkoutSet,
@@ -374,17 +375,19 @@ export function useWorkout() {
   /** 完成本組時保存整份有效草稿；失敗時仍可用儲存進度重試。 */
   async function toggle(setId: string) {
     if (!workout.value || busy.value || conflict.value) return;
-    const set = workout.value.exercises
-      .flatMap((item) => item.sets)
-      .find((item) => item.id === setId);
-    if (!set) return;
-    const next = updateWorkoutSet(workout.value, setId, { completed: !set.completed });
+    const row = workout.value.exercises.find((item) => item.sets.some((set) => set.id === setId));
+    const set = row?.sets.find((item) => item.id === setId);
+    if (!row || !set) return;
+    const next = updateWorkoutSet(
+      workout.value,
+      setId,
+      set.completed ? { completed: false } : { ...completionValues(row, set), completed: true },
+    );
     error.value = workoutError(next) ?? '';
     if (error.value) return;
     workout.value = next;
-    const row = next.exercises.find((item) => item.sets.some((other) => other.id === setId));
     // 整堂最後一組做完就不用再休息
-    if ((await persist()) && !set.completed && row && !allSetsDone(next))
+    if ((await persist()) && !set.completed && !allSetsDone(next))
       rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)));
     else rest.stop();
   }

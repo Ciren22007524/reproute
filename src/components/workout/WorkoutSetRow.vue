@@ -76,7 +76,8 @@
       />
       <q-btn
         v-if="!readonly"
-        :label="set.completed ? '取消本組完成' : '完成本組並儲存'"
+        no-caps
+        :label="set.completed ? '取消本組完成' : completeLabel"
         :color="set.completed ? 'positive' : 'primary'"
         class="full-width tap-target q-mt-sm"
         :disable="busy"
@@ -102,6 +103,8 @@ defineProps<{
   canRepeat?: boolean;
   /** 此組仍空白且移除後至少有一組。 */
   canRemove?: boolean;
+  /** 完成按鈕的文字，包含會記錄的數值。 */
+  completeLabel: string;
   /** 重量下方的提示，例如每邊槓片；undefined 時不預留提示的空間。 */
   weightHint?: string | undefined;
 }>();

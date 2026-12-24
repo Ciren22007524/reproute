@@ -4,6 +4,8 @@ import { newPlan, newPlanDay, newPlanExercise } from './plans';
 import {
   MAX_WORKOUT_SETS,
   addWorkoutSet,
+  completionLabel,
+  completionValues,
   removeWorkoutSet,
   newWorkout,
   reusableSetValues,
@@ -12,7 +14,7 @@ import {
   workoutSetError,
   workoutSummary,
 } from './workouts';
-import type { WorkoutSet } from '../types/workout';
+import type { WorkoutExercise, WorkoutSet } from '../types/workout';
 
 function fixture() {
   const plan = newPlan('全身', 'single');
@@ -161,5 +163,38 @@ describe('更新與統計', () => {
     expect(workoutSummary(updated)).toEqual({ completed: 2, total: 3, volumeKg: 200 });
     expect(workoutError(updated)).toBeUndefined();
     expect(workoutError(updateWorkoutSet(updated, first.id, { actual: -1 }))).toContain('第 1 組');
+  });
+});
+
+describe('一鍵完成本組', () => {
+  const set = { effortKind: 'rir' as const, effort: null, completed: false };
+  const row: WorkoutExercise = {
+    id: 'row',
+    exerciseId: 'dumbbell-row',
+    name: '啞鈴划船',
+    target: 10,
+    targetUnit: 'reps',
+    sets: [
+      { ...set, id: 'a', weightKg: 20, actual: 9, completed: true },
+      { ...set, id: 'b', weightKg: null, actual: null },
+      { ...set, id: 'c', weightKg: 22.5, actual: 8 },
+    ],
+  };
+  it('沒填時用目標次數與前面完成組的重量', () => {
+    expect(completionValues(row, row.sets[1]!)).toEqual({ weightKg: 20, actual: 10 });
+    expect(completionLabel(row, row.sets[1]!)).toBe('完成本組（20 kg × 10 次）');
+  });
+  it('已填的數值不覆蓋', () => {
+    expect(completionValues(row, row.sets[2]!)).toEqual({ weightKg: 22.5, actual: 8 });
+  });
+  it('第一組沒有重量可參考時留白，填零不當成沒填', () => {
+    const first = { ...row, sets: [row.sets[1]!] };
+    expect(completionValues(first, first.sets[0]!)).toEqual({ weightKg: null, actual: 10 });
+    const zero = { ...row.sets[1]!, weightKg: 0 };
+    expect(completionValues({ ...row, sets: [row.sets[0]!, zero] }, zero).weightKg).toBe(0);
+  });
+  it('計時動作用秒數', () => {
+    const plank = { ...row, target: 30, targetUnit: 'seconds' as const, sets: [row.sets[1]!] };
+    expect(completionLabel(plank, plank.sets[0]!)).toBe('完成本組（30 秒）');
   });
 });
