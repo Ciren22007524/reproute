@@ -1,5 +1,6 @@
 /** 本機訓練存取、唯一進行中紀錄與跨分頁版本保護。 */
 import { listExercises } from './exercises';
+import { getGym } from './gyms';
 import { db } from './index';
 import type { Workout } from '@/types/workout';
 import { gymAdjustments, type GymAdjustment } from '@/utils/gymAdjustments';
@@ -53,7 +54,7 @@ export async function startWorkout(
     const plan = await db.plans.get(planId);
     if (!plan || plan.deletedAt || plan.updatedAt !== preview.planVersion)
       throw new WorkoutPreviewConflictError();
-    const gym = gymId ? await db.gyms.get(gymId) : undefined;
+    const gym = gymId ? await getGym(gymId) : undefined;
     if ((gymId && !gym) || (gym?.updatedAt ?? null) !== preview.gymVersion)
       throw new WorkoutPreviewConflictError();
     const day = plan.days.find((item) => item.id === dayId);
@@ -74,7 +75,7 @@ export async function startQuickWorkout(
 ): Promise<Workout> {
   return db.transaction('rw', db.workouts, db.gyms, db.customExercises, async () => {
     if (await db.workouts.where('status').equals('active').first()) throw new ActiveWorkoutError();
-    const gym = gymId ? await db.gyms.get(gymId) : undefined;
+    const gym = gymId ? await getGym(gymId) : undefined;
     if (gymId && !gym) throw new WorkoutPreviewConflictError();
     const catalog = new Map((await listExercises()).map((item) => [item.id, item]));
     const exercise = catalog.get(exerciseId);
