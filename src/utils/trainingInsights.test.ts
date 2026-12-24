@@ -150,3 +150,29 @@ describe('自動帶入重量', () => {
     expect(loadSuggestion(fixture().exercises[0]!, history, gym.id).text).not.toContain('減量');
   });
 });
+
+describe('沒填 RIR／RPE', () => {
+  /** 沒填強度的一堂。 */
+  function blank(weightKg: number, actual: number, startedAt: number): Workout {
+    const workout = done(weightKg, actual, startedAt);
+    for (const set of workout.exercises[0]!.sets) set.effort = null;
+    return workout;
+  }
+  const next = (history: Workout[]) =>
+    loadSuggestion(fixture().exercises[0]!, history, gym.id).weightKg;
+
+  it('達標一堂維持重量，不會越練越輕', () => {
+    expect(next([blank(100, 10, 1)])).toBe(100);
+  });
+  it('近兩堂全組達標就加重一級', () => {
+    expect(next([blank(100, 10, 2), blank(100, 10, 1)])).toBe(102.5);
+  });
+  it('沒達標時依表現降低', () => {
+    expect(next([blank(100, 7, 1)])).toBe(92.5);
+  });
+  it('有填且餘力不足 2 次時不加重', () => {
+    const history = [blank(100, 10, 2), blank(100, 10, 1)];
+    history[0]!.exercises[0]!.sets[0]!.effort = 0;
+    expect(next(history)).toBeLessThanOrEqual(100);
+  });
+});
