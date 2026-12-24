@@ -1,9 +1,9 @@
 /** 免登入訓練流程：選課表、保存每組、接續、結束與離開保護。 */
 import { applyRotations, planRotations, ROTATION_SESSIONS } from '@/utils/variationRotation';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import { listPlans } from '@/db/plans';
+import { listPlans, savePlan } from '@/db/plans';
 import { listGyms } from '@/db/gyms';
 import {
   ActiveWorkoutError,
@@ -30,6 +30,7 @@ import {
 import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan } from '@/utils/planRotation';
+import { buildStarterPlan } from '@/utils/starterPlan';
 import { defaultGym } from '@/utils/defaultGym';
 import { knownInventory } from '@/utils/inventory';
 import { prefillWeights } from '@/utils/trainingInsights';
@@ -207,6 +208,25 @@ export function useWorkout() {
       busy.value = false;
     }
     if (started) await prepareStarted(started);
+  }
+  /** 還沒有課表時一鍵開練：加入內建課表並直接開始第一天，之後照一般課表輪替。 */
+  async function startStarter() {
+    if (busy.value || workout.value) return;
+    busy.value = true;
+    error.value = '';
+    try {
+      const saved = await savePlan(buildStarterPlan(), null);
+      plans.value = [saved, ...plans.value];
+      planId.value = saved.id;
+      // 等 planId 的 watch 選好訓練日
+      await nextTick();
+    } catch {
+      error.value = '無法加入課表，請確認儲存空間後重試。';
+      return;
+    } finally {
+      busy.value = false;
+    }
+    await start();
   }
   /** 開始後立刻帶入建議重量並儲存，使用者不必自己輸入。 */
   async function fillSuggestedWeights(current: Workout) {
@@ -571,6 +591,7 @@ export function useWorkout() {
     stopRest,
     apply,
     start,
+    startStarter,
     startQuick,
     addQuickExercise,
     edit,
