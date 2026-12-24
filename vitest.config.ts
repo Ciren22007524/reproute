@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
-    include: ['worker/**/*.test.ts', 'src/utils/**/*.test.ts', 'src/db/**/*.test.ts'],
+    include: ['worker/**/*.test.ts', 'src/{utils,db,composables}/**/*.test.ts'],
     environment: 'node',
   },
 });
