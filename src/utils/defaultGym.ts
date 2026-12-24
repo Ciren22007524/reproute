@@ -5,7 +5,7 @@ import { ownedCount } from './inventory';
 
 /**
  * 預選最近一次訓練的廠區；沒有可參考的紀錄但只有一間時選那一間。
- * 還沒清點器材的廠區不預選，否則所有動作都會被當成器材不足。
+ * 還沒清點器材的廠區不預選（見 docs/decisions.md 2026-12-24）。
  * @param history 已完成的訓練，最近的在前
  */
 export function defaultGym(gyms: readonly Gym[], history: readonly Workout[]): Gym | undefined {

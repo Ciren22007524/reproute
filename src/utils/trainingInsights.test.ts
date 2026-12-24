@@ -100,6 +100,12 @@ describe('本機訓練工具', () => {
     }
     expect(buildAutoPlan(gym, 0, 'strength')).toBeUndefined();
   });
+
+  it('廠區還沒清點過時照一般器材排課，不會只剩徒手動作', () => {
+    const plan = buildAutoPlan({ ...gym, inventory: {} }, 1, 'muscle')!;
+    const ids = plan.days[0]!.exercises.map((row) => row.exerciseId);
+    expect(ids.some((id) => !canPerform(exerciseById.get(id)!, {}))).toBe(true);
+  });
 });
 
 /** 建立一堂已完成的同廠區紀錄，每組都是指定重量與次數。 */

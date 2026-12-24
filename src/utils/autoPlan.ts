@@ -4,6 +4,7 @@ import { exercises } from '../data/exercises';
 import type { Gym } from '../types/domain';
 import type { TrainingPlan } from '../types/plan';
 import { canPerform } from './exercises';
+import { knownInventory } from './inventory';
 import { newPlan, newPlanDay, newPlanExercise } from './plans';
 
 /** 自動排課的組數與次數方向。 */
@@ -28,7 +29,8 @@ export function buildAutoPlan(
   catalog: Exercise[] = exercises,
 ): TrainingPlan | undefined {
   if (!Number.isInteger(days) || days < 1 || days > 5) return;
-  const options = catalog.filter((item) => !item.archived && canPerform(item, gym.inventory));
+  const inventory = knownInventory(gym.inventory);
+  const options = catalog.filter((item) => !item.archived && canPerform(item, inventory));
   if (!options.length) return;
   const preset = GOALS[goal];
   const catalogById = new Map(catalog.map((item) => [item.id, item]));

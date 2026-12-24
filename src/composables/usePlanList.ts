@@ -8,6 +8,8 @@ import { listGyms } from '@/db/gyms';
 import type { Gym } from '@/types/domain';
 import { buildAutoPlan, type PlanGoal } from '@/utils/autoPlan';
 import { deletePlan, listPlans, PlanConflictError, restorePlan, savePlan } from '@/db/plans';
+import { listWorkouts } from '@/db/workouts';
+import { defaultGym } from '@/utils/defaultGym';
 import { buildStarterPlan } from '@/utils/starterPlan';
 import type { PlanMode, TrainingPlan } from '@/types/plan';
 
@@ -24,13 +26,17 @@ export function usePlanList() {
   const autoOpen = ref(false);
   const generating = ref(false);
   const gyms = shallowRef<Gym[]>([]);
+  /** 產生課表時預選的廠區，規則同今日訓練；都沒清點過時用第一間。 */
+  const autoGymId = ref<string | null>(null);
 
   async function openAuto() {
     error.value = '';
     try {
-      gyms.value = await listGyms();
+      const [items, history] = await Promise.all([listGyms(), listWorkouts().catch(() => [])]);
+      gyms.value = items;
+      autoGymId.value = (defaultGym(items, history) ?? items[0])?.id ?? null;
       if (gyms.value.length) autoOpen.value = true;
-      else error.value = '請先新增廠區並清點器材。';
+      else error.value = '請先新增廠區。';
     } catch {
       error.value = '無法載入廠區，請稍後重試。';
     }
@@ -121,6 +127,7 @@ export function usePlanList() {
     remove,
     autoOpen,
     gyms,
+    autoGymId,
     generating,
     openAuto,
     generate,

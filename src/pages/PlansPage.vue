@@ -59,7 +59,13 @@
       title="還沒有課表"
       description="按「加入 A／B／C 全身課表」就能直接開練，或自行新增課表。"
     />
-    <AutoPlanDialog v-model="autoOpen" :gyms="gyms" :busy="generating" @generate="generate" />
+    <AutoPlanDialog
+      v-model="autoOpen"
+      v-model:gym-id="autoGymId"
+      :gyms="gyms"
+      :busy="generating"
+      @generate="generate"
+    />
     <PlanCreateDialog v-model="creating" @create="create" />
   </q-page>
 </template>
@@ -79,6 +85,7 @@ const {
   remove,
   autoOpen,
   gyms,
+  autoGymId,
   generating,
   openAuto,
   generate,
