@@ -6,6 +6,7 @@
 import type { Exercise } from '../types/exercise';
 import type { Workout, WorkoutExercise } from '../types/workout';
 import { needsEquipment } from './equipmentBusy';
+import { setAmount } from './workouts';
 
 /** 單關節或核心動作模式。 */
 const ISOLATION_PATTERNS = new Set([
@@ -36,4 +37,27 @@ export function restSeconds(row: WorkoutExercise, exercise: Exercise | undefined
 /** 整堂的組都完成時不必再休息。 */
 export function allSetsDone(workout: Workout): boolean {
   return workout.exercises.every((row) => row.sets.every((set) => set.completed));
+}
+
+/** 倒數顯示成「分:秒」，例如 1:05。 */
+export function formatRest(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
+ * 休息後要做的下一組，例如「單臂啞鈴划船 第 2 組，20 kg × 10 次」。
+ * 先找剛做的動作，再往後找，最後回頭找前面跳過的；全部做完時為空字串。
+ */
+export function nextSetText(workout: Workout, rowId: string | null): string {
+  const start = Math.max(
+    0,
+    workout.exercises.findIndex((row) => row.id === rowId),
+  );
+  const rows = [...workout.exercises.slice(start), ...workout.exercises.slice(0, start)];
+  for (const row of rows) {
+    const index = row.sets.findIndex((set) => !set.completed);
+    const set = row.sets[index];
+    if (set) return `${row.name} 第 ${index + 1} 組，${setAmount(row, set)}`;
+  }
+  return '';
 }

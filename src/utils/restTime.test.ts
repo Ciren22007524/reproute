@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../data/exercises';
 import type { Exercise } from '../types/exercise';
 import type { Workout, WorkoutExercise } from '../types/workout';
-import { allSetsDone, restSeconds } from './restTime';
+import { allSetsDone, formatRest, nextSetText, restSeconds } from './restTime';
 
 function row(target: number, targetUnit: 'reps' | 'seconds' = 'reps', done = [false]) {
   return {
@@ -54,5 +54,23 @@ describe('整堂完成', () => {
     expect(allSetsDone(workout)).toBe(true);
     const partial = { exercises: [row(5, 'reps', [true, false])] } as Workout;
     expect(allSetsDone(partial)).toBe(false);
+  });
+});
+
+describe('休息列的文字', () => {
+  it('倒數補零成分秒', () => {
+    expect([125, 60, 9].map(formatRest)).toEqual(['2:05', '1:00', '0:09']);
+  });
+
+  it('下一組先找剛做的動作，再往後，最後回頭找跳過的', () => {
+    const named = (id: string, done: boolean[]) => ({ ...row(10, 'reps', done), id, name: id });
+    const text = (rows: WorkoutExercise[], rowId: string | null) =>
+      nextSetText({ exercises: rows } as Workout, rowId);
+    const skipped = named('A', [false]);
+    expect(text([skipped, named('B', [true, false])], 'B')).toBe('B 第 2 組，10 次');
+    expect(text([skipped, named('B', [true]), named('C', [false])], 'B')).toBe('C 第 1 組，10 次');
+    expect(text([skipped, named('B', [true])], 'B')).toBe('A 第 1 組，10 次');
+    expect(text([named('A', [true])], 'A')).toBe('');
+    expect(text([skipped], null)).toBe('A 第 1 組，10 次');
   });
 });
