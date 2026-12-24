@@ -5,7 +5,9 @@
     :key="exercise.id"
     :label="`${index + 1}. ${exercise.name}`"
     :caption="caption(exercise)"
-    default-opened
+    :model-value="isOpen(exercise)"
+    @update:model-value="(open) => setOpen(exercise, open)"
+    @after-hide="afterHide"
     class="q-mb-md"
   >
     <q-btn
@@ -26,6 +28,7 @@
     </q-item-label>
     <WorkoutSetRow
       v-for="(set, setIndex) in exercise.sets"
+      :id="setElementId(set.id)"
       :key="set.id"
       :set="set"
       :index="setIndex"
@@ -56,17 +59,25 @@
   </q-expansion-item>
 </template>
 <script setup lang="ts">
+import { shallowRef, watch } from 'vue';
 import { canRemoveWorkoutSet, completionLabel } from '@/utils/workouts';
 import { plateHint } from '@/utils/plates';
 import type { WorkoutExercise } from '@/types/workout';
 import WorkoutSetRow from './WorkoutSetRow.vue';
-const { reportable = [] } = defineProps<{
+const {
+  exercises,
+  reportable = [],
+  readonly,
+  nextSetId,
+} = defineProps<{
   /** 訓練動作快照。 */
   exercises: WorkoutExercise[];
   /** 儲存時暫停。 */
   busy: boolean;
   /** 歷史唯讀。 */
   readonly: boolean;
+  /** 接下來要做的一組；改變時自動捲到那一組。 */
+  nextSetId?: string | undefined;
   /** 可以回報器材被占用的動作列 id。 */
   reportable?: string[];
   /** 每個動作列的重量建議。 */
@@ -99,9 +110,63 @@ const emit = defineEmits<{
   occupied: [rowId: string];
 }>();
 
-/** 目標與替代來源；歷史中也看得出原本課表的動作。 */
+/** 使用者手動展開或收合的動作列；做完或取消完成後清掉，回到自動。 */
+const manual = shallowRef(new Map<string, boolean>());
+
+function isDone(exercise: WorkoutExercise) {
+  return exercise.sets.every((set) => set.completed);
+}
+/** 訓練中做完的動作自動收合，歷史一律展開。 */
+function isOpen(exercise: WorkoutExercise) {
+  return manual.value.get(exercise.id) ?? (readonly || !isDone(exercise));
+}
+function setOpen(exercise: WorkoutExercise, open: boolean) {
+  manual.value = new Map(manual.value).set(exercise.id, open);
+}
+watch(
+  () => exercises.filter(isDone).map((row) => row.id),
+  (done, before) => {
+    const changed = new Set(
+      [...done, ...before].filter((id) => done.includes(id) !== before.includes(id)),
+    );
+    if (changed.size) manual.value = new Map([...manual.value].filter(([id]) => !changed.has(id)));
+  },
+);
+
+function setElementId(setId: string) {
+  return `set-${setId}`;
+}
+/** 下一組改變後還沒捲過去；使用者自己收合動作時不捲動。 */
+let scrollPending = false;
+function scrollToNext() {
+  if (!scrollPending || !nextSetId) return;
+  scrollPending = false;
+  document
+    .getElementById(setElementId(nextSetId))
+    ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+/** 事件發出時收合的內容還沒從版面移除，等下一個畫面再算位置。 */
+function afterHide() {
+  setTimeout(scrollToNext, 50);
+}
+watch(
+  () => nextSetId,
+  (_, previous) => {
+    if (!previous) return;
+    scrollPending = true;
+    // 剛做完的動作要等收合動畫結束（after-hide）位置才正確
+    const collapsing = exercises.some(
+      (row) => isDone(row) && row.sets.some((set) => set.id === previous),
+    );
+    if (!collapsing) scrollToNext();
+  },
+  { flush: 'post' },
+);
+
+/** 進度、目標與替代來源；歷史中也看得出原本課表的動作。 */
 function caption(exercise: WorkoutExercise) {
-  const target = `每組目標 ${exercise.target} ${exercise.targetUnit === 'reps' ? '次' : '秒'}`;
+  const done = exercise.sets.filter((set) => set.completed).length;
+  const target = `${done}／${exercise.sets.length} 組・每組目標 ${exercise.target} ${exercise.targetUnit === 'reps' ? '次' : '秒'}`;
   return exercise.replacedFrom ? `${target}・原本：${exercise.replacedFrom.name}` : target;
 }
 </script>

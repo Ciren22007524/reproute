@@ -32,7 +32,7 @@ import { warmupHint } from '@/utils/warmup';
 import { prefillWeights, weightSuggestion } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
-import { allSetsDone, nextSetText, restSeconds } from '@/utils/restTime';
+import { allSetsDone, findNextSet, restSeconds } from '@/utils/restTime';
 import { useDeleteNotice } from './useDeleteNotice';
 import { useRestTimer } from './useRestTimer';
 import {
@@ -74,7 +74,7 @@ export function useWorkout() {
   /** 最近完成一組的動作列，用來找休息後的下一組。 */
   const lastRowId = ref<string | null>(null);
   const nextSet = computed(() =>
-    workout.value ? nextSetText(workout.value, lastRowId.value) : '',
+    workout.value ? findNextSet(workout.value, lastRowId.value) : undefined,
   );
   const { notifyUndoable, UNDO_FAILED } = useDeleteNotice();
   const { remindAfterFinish } = useBackupReminder();

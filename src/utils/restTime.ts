@@ -4,7 +4,7 @@
  * 數值是一般訓練建議的參考值（多關節 2–3 分鐘、單關節約 1 分鐘）。
  */
 import type { Exercise } from '../types/exercise';
-import type { Workout, WorkoutExercise } from '../types/workout';
+import type { Workout, WorkoutExercise, WorkoutSet } from '../types/workout';
 import { needsEquipment } from './equipmentBusy';
 import { setAmount } from './workouts';
 
@@ -44,11 +44,18 @@ export function formatRest(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/**
- * 休息後要做的下一組，例如「單臂啞鈴划船 第 2 組，20 kg × 10 次」。
- * 先找剛做的動作，再往後找，最後回頭找前面跳過的；全部做完時為空字串。
- */
-export function nextSetText(workout: Workout, rowId: string | null): string {
+/** 接下來要做的一組。 */
+export interface NextSet {
+  /** 所屬的動作列。 */
+  row: WorkoutExercise;
+  /** 還沒完成的那一組。 */
+  set: WorkoutSet;
+  /** 在該動作中的順序，從 0 開始。 */
+  index: number;
+}
+
+/** 先找剛做的動作，再往後找，最後回頭找前面跳過的；全部做完時為 undefined。 */
+export function findNextSet(workout: Workout, rowId: string | null): NextSet | undefined {
   const start = Math.max(
     0,
     workout.exercises.findIndex((row) => row.id === rowId),
@@ -57,7 +64,12 @@ export function nextSetText(workout: Workout, rowId: string | null): string {
   for (const row of rows) {
     const index = row.sets.findIndex((set) => !set.completed);
     const set = row.sets[index];
-    if (set) return `${row.name} 第 ${index + 1} 組，${setAmount(row, set)}`;
+    if (set) return { row, set, index };
   }
-  return '';
+  return undefined;
+}
+
+/** 下一組的說明，例如「單臂啞鈴划船 第 2 組，20 kg × 10 次」；全部做完時為空字串。 */
+export function nextSetText(next: NextSet | undefined): string {
+  return next ? `${next.row.name} 第 ${next.index + 1} 組，${setAmount(next.row, next.set)}` : '';
 }
