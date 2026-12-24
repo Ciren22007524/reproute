@@ -55,12 +55,12 @@ describe('本機訓練工具', () => {
       }
     }
     const row = fixture().exercises[0]!;
-    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議加至約 20.5 kg');
+    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議加至 22.5 kg');
     expect(weightSuggestion(row, sessions, 'other')).toBe('');
     sessions[1]!.exercises[0]!.sets[1]!.completed = false;
     expect(weightSuggestion(row, sessions, gym.id)).toContain('建議維持重量');
     sessions[0]!.exercises[0]!.sets[0]!.actual = 7;
-    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議約 18.5 kg');
+    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議 17.5 kg');
   });
 
   it('停滯提示須有同廠區的基準及三堂可比較的紀錄', () => {
@@ -141,8 +141,8 @@ describe('自動帶入重量', () => {
   it('最近三堂沒有進步時減量至約九成', () => {
     const history = [done(20, 8, 4), done(20, 8, 3), done(20, 8, 2), done(20, 8, 1)];
     const result = loadSuggestion(fixture().exercises[0]!, history, gym.id);
-    expect(result.weightKg).toBe(18);
-    expect(result.text).toContain('減量至約 18 kg');
+    expect(result.weightKg).toBe(17.5);
+    expect(result.text).toContain('減量至 17.5 kg');
   });
 
   it('有進步時不減量', () => {

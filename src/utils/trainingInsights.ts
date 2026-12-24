@@ -1,5 +1,6 @@
 /** 從本機訓練紀錄計算重量建議與單一動作的趨勢。 */
 import type { Workout, WorkoutExercise, WorkoutSet } from '../types/workout';
+import { floorWeight, nearestWeight, nextWeight, weightStep } from './weightStep';
 
 /** 同一次訓練中同一動作的代表組。 */
 export interface TrainingPoint {
@@ -64,15 +65,10 @@ export interface LoadSuggestion {
   weightKg: number | null;
 }
 
-/** 無條件捨去到 0.1 kg，避免建議超過計算值。 */
-function floorTenth(value: number): number {
-  return Math.floor(value * 10 + 1e-9) / 10;
-}
-
 /**
  * 依同廠區、同動作的歷史建議重量：
- * 近兩堂同重量全組達標且有餘力時加重約 2.5%；最近三堂估算強度沒有進步時減量至約九成；
- * 其他情況依上次表現估算維持或降低的重量。
+ * 近兩堂同重量全組達標且有餘力時加重一級；最近三堂估算強度沒有進步時減量至約九成；
+ * 其他情況依上次表現估算維持或降低的重量。級距依做過的重量推測（見 weightStep.ts）。
  */
 export function loadSuggestion(
   row: WorkoutExercise,
@@ -98,33 +94,40 @@ export function loadSuggestion(
   const last = `上次 ${set.weightKg} kg × ${set.actual} 次`;
   if (set.actual > 12 || row.target > 12) return { text: last, weightKg: set.weightKg };
 
+  const step = weightStep(
+    set.weightKg,
+    sameGym.flatMap((workout) =>
+      workout.exercises
+        .filter((item) => item.exerciseId === row.exerciseId)
+        .flatMap((item) => item.sets.filter(loadedSet).map((item) => item.weightKg)),
+    ),
+  );
   if (
     previous &&
     readyForIncrease(latest, row.target, set.weightKg) &&
     readyForIncrease(previous, row.target, set.weightKg)
   ) {
-    const increased = floorTenth(set.weightKg * 1.025);
-    if (increased > set.weightKg)
-      return {
-        text: `${last}・建議加至約 ${increased} kg（近兩堂全組達標，仍有至少 2 次餘力）`,
-        weightKg: increased,
-      };
+    const increased = nextWeight(set.weightKg, step);
+    return {
+      text: `${last}・建議加至 ${increased} kg（近兩堂全組達標，仍有至少 2 次餘力）`,
+      weightKg: increased,
+    };
   }
   // 停滯時先減量一堂讓身體恢復，比繼續硬推同重量更容易再進步
   if (hasTrainingPlateau(trainingTrend(sameGym, row.exerciseId))) {
-    const deload = floorTenth(set.weightKg * 0.9);
+    const deload = floorWeight(set.weightKg * 0.9, step);
     if (deload > 0 && deload < set.weightKg)
       return {
-        text: `${last}・近三堂沒有進步，這次減量至約 ${deload} kg（約九成），下次再回到原重量`,
+        text: `${last}・近三堂沒有進步，這次減量至 ${deload} kg（約九成），下次再回到原重量`,
         weightKg: deload,
       };
   }
   const estimate =
     set.weightKg * (1 + (set.actual + Math.min(4, Math.max(0, reserve(set) ?? 0))) / 30);
-  const suggested = floorTenth(Math.min(set.weightKg, estimate / (1 + (row.target + 2) / 30)));
+  const suggested = nearestWeight(estimate / (1 + (row.target + 2) / 30), step);
   if (suggested > 0 && suggested < set.weightKg)
     return {
-      text: `${last}・建議約 ${suggested} kg，依目標次數與約 2 次餘力調整`,
+      text: `${last}・建議 ${suggested} kg，依目標次數與約 2 次餘力調整`,
       weightKg: suggested,
     };
   return { text: `${last}・建議維持重量，依器材調整`, weightKg: set.weightKg };
