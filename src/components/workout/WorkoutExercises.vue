@@ -33,7 +33,7 @@
       :busy="busy"
       :readonly="readonly"
       :can-remove="canRemoveWorkoutSet(exercise, set)"
-      :weight-hint="plateRowIds?.has(exercise.id) ? plateHint(set.weightKg) : ''"
+      :weight-hint="plateRowIds?.has(exercise.id) ? plateHint(set.weightKg) : undefined"
       @remove="emit('remove-set', exercise.id, set.id)"
       :can-repeat="reusableSetIds?.has(set.id) ?? false"
       @repeat="emit('repeat', set.id)"
