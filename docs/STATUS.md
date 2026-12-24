@@ -36,7 +36,7 @@
 | 建議重量（依拿得到的級距）與自動帶入、停滯減量、變化式輪替                   | `docs/training-tools.md`              |
 | 組間休息（依動作自動決定秒數，切換分頁不中斷）、訓練趨勢、占用時段、熱量估算 | `docs/training-tools.md`              |
 | 槓鈴槓片計算、熱身組建議                                                     | `docs/training-tools.md`              |
-| 本週摘要與連續訓練週數                                                       | `docs/workouts.md`                    |
+| 本週摘要、各部位組數與連續訓練週數                                           | `docs/workouts.md`                    |
 | 刪除紀錄、課表、訓練日、課表動作、廠區，結束或放棄訓練後可復原               | `docs/workouts.md`、`docs/plans.md`   |
 | 完整備份：下載、Google Drive、自家雲端；超過 7 天沒備份時提醒                | `docs/backup.md`                      |
 | 新版部署後提示重新整理、舊程式檔失效時自動重新載入                           | README「更新到新版」                  |
@@ -58,7 +58,6 @@
 ## 之後可以做
 
 - 休息倒數在重新整理頁面後保留（目前只在切換分頁時保留）
-- 各肌群每週組數統計
 - `src/composables/useWorkout.ts` 超過 500 行，可依職責拆分
 - 逐筆雙向同步（目前雲端只存整份備份，見 `docs/decisions.md` 2026-12-22）
 - 訓練回顧接 LLM（需求 F9 的延伸；需要 API key 放 Workers Secrets）
