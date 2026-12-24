@@ -24,11 +24,19 @@ function tick() {
   navigator.vibrate?.([200, 100, 200]);
 }
 
-/** 開始倒數指定秒數；workoutId 是這次休息所屬的訓練。 */
-function start(duration: number, workoutId: string) {
+/** 開始倒數指定秒數，回傳截止時間；workoutId 是這次休息所屬的訓練。 */
+function start(duration: number, workoutId: string): number {
+  const until = Date.now() + duration * 1000;
+  resume(until, workoutId);
+  return until;
+}
+
+/** 接續到指定的截止時間；已經過了就不處理，也不補震動。 */
+function resume(until: number, workoutId: string) {
   stop();
+  if (until <= Date.now()) return;
   owner = workoutId;
-  deadline = Date.now() + duration * 1000;
+  deadline = until;
   document.addEventListener('visibilitychange', tick);
   timer = setInterval(tick, 250);
   tick();
@@ -41,5 +49,5 @@ function keepFor(workoutId: string | undefined) {
 
 /** 完成一組後依動作開始倒數（秒數見 utils/restTime.ts），可提前結束；時間到時震動提醒。 */
 export function useRestTimer() {
-  return { seconds: readonly(seconds), start, stop, keepFor };
+  return { seconds: readonly(seconds), start, resume, stop, keepFor };
 }

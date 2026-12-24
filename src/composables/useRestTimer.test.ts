@@ -25,6 +25,21 @@ describe('組間倒數', () => {
     expect(again.seconds.value).toBe(100);
   });
 
+  it('重新整理後依截止時間接續；已經過了就不倒數也不震動', () => {
+    const rest = useRestTimer();
+    const until = rest.start(120, 'a');
+    rest.stop();
+    vi.advanceTimersByTime(30_000);
+    rest.resume(until, 'a');
+    expect(rest.seconds.value).toBe(90);
+    rest.stop();
+    vi.advanceTimersByTime(100_000);
+    rest.resume(until, 'a');
+    vi.advanceTimersByTime(1000);
+    expect(rest.seconds.value).toBe(0);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
   it('時間到時震動一次並歸零', () => {
     const rest = useRestTimer();
     rest.start(60, 'a');

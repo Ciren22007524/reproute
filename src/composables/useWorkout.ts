@@ -20,6 +20,11 @@ import {
 } from '@/db/workouts';
 import type { Workout, WorkoutSet } from '@/types/workout';
 import { listExercises } from '@/db/exercises';
+import {
+  clearWorkoutProgress,
+  getWorkoutProgress,
+  saveWorkoutProgress,
+} from '@/db/workoutProgress';
 import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan } from '@/utils/planRotation';
@@ -105,6 +110,28 @@ export function useWorkout() {
     if (message && workout.value) warn(message);
   });
 
+  /** 重新整理或重開 App 後，接續剛做的動作與還沒結束的休息。 */
+  function resumeProgress(workoutId: string) {
+    const progress = getWorkoutProgress(workoutId);
+    if (!progress) return;
+    lastRowId.value = progress.rowId;
+    rest.resume(progress.restUntil, workoutId);
+  }
+  /** 結束或放棄後停止休息；復原時從沒有休息的狀態接著做。 */
+  function endProgress() {
+    rest.stop();
+    clearWorkoutProgress();
+  }
+  function stopRest() {
+    rest.stop();
+    if (workout.value && lastRowId.value)
+      saveWorkoutProgress({
+        workoutId: workout.value.id,
+        rowId: lastRowId.value,
+        restUntil: 0,
+      });
+  }
+
   function accept(value: Workout | null) {
     workout.value = value;
     snapshot.value = value ? JSON.stringify(value) : '';
@@ -133,6 +160,7 @@ export function useWorkout() {
       accept(active ?? null);
       // 訓練可能已在其他分頁結束，此時 id 沒有變化，watch 不會觸發
       rest.keepFor(active?.id);
+      if (active) resumeProgress(active.id);
     } catch {
       error.value = '無法讀取本機資料，請確認瀏覽器可儲存資料後重試。';
     } finally {
@@ -331,6 +359,7 @@ export function useWorkout() {
       const saved = await saveWorkout(workout.value, workout.value.updatedAt, finish);
       accept(saved);
       if (finish) {
+        endProgress();
         await router.push(`/history/${saved.id}`);
         notifyFinished(saved);
         // history 是開始前載入的已完成紀錄，加上剛完成的這一堂
@@ -387,8 +416,12 @@ export function useWorkout() {
     // 按鈕變色與休息倒數已能看出存好了，不再跳通知蓋住下一組的按鈕
     // 整堂最後一組做完就不用再休息
     if ((await persist(false, true)) && !set.completed && !allSetsDone(next))
-      rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)), next.id);
-    else rest.stop();
+      saveWorkoutProgress({
+        workoutId: next.id,
+        rowId: row.id,
+        restUntil: rest.start(restSeconds(row, catalogById.value.get(row.exerciseId)), next.id),
+      });
+    else stopRest();
   }
   /** 至少完成一組就直接結束並保存，不先跳確認。 */
   function finish() {
@@ -424,6 +457,7 @@ export function useWorkout() {
       await autosave.settle();
       const current = workout.value;
       const discarded = await deleteWorkout(current);
+      endProgress();
       accept(null);
       error.value = '';
       // 輸入有誤的草稿不能存成進行中訓練，退回上次儲存的內容
@@ -497,7 +531,7 @@ export function useWorkout() {
     ...hints,
     restSeconds: rest.seconds,
     nextSet,
-    stopRest: rest.stop,
+    stopRest,
     apply,
     start,
     startQuick,
