@@ -36,10 +36,12 @@
         @toggle="toggle"
         @occupied="report"
       />
-      <QuickExercisePicker
+      <ExerciseSelect
         v-if="workout.quick"
+        class="q-mb-md"
         :catalog="catalog"
-        action="加入動作"
+        :inventory="inventory"
+        label="加入動作（可搜尋名稱或肌群）"
         :busy="busy || conflict"
         @select="addQuickExercise"
       />
@@ -88,9 +90,11 @@
         class="q-mb-md"
         :default-opened="!planOptions.length"
       >
-        <QuickExercisePicker
+        <ExerciseSelect
+          class="q-mb-md"
           :catalog="catalog"
-          action="開始臨時訓練"
+          :inventory="selectedInventory"
+          label="選第一個動作就開始（可搜尋名稱或肌群）"
           :busy="busy"
           @select="startQuick"
         />
@@ -151,7 +155,7 @@
 </template>
 <script setup lang="ts">
 import RestBar from '@/components/workout/RestBar.vue';
-import QuickExercisePicker from '@/components/workout/QuickExercisePicker.vue';
+import ExerciseSelect from '@/components/exercise/ExerciseSelect.vue';
 import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
 import { useEquipmentBusy } from '@/composables/useEquipmentBusy';
@@ -189,6 +193,7 @@ const {
   discard,
   reload,
   inventory,
+  selectedInventory,
   catalog,
   catalogById,
   suggestions,

@@ -282,7 +282,20 @@ export function useWorkout() {
       warn('每堂最多 500 組，無法再加入動作。');
       return;
     }
-    await apply(prefillWeights(next, history.value));
+    if (!(await apply(prefillWeights(next, history.value)))) return;
+    const added = next.exercises.at(-1)!.id;
+    notifyUndoable(
+      `已加入「${exercise.name}」`,
+      async () => {
+        const latest = workout.value;
+        const row = latest?.exercises.find((item) => item.id === added);
+        // 已經做了就不移除，避免連同紀錄一起消失
+        if (!latest || !row || row.sets.some((set) => set.completed)) throw new Error('Stale undo');
+        const exercises = latest.exercises.filter((item) => item.id !== added);
+        if (!(await apply({ ...latest, exercises }))) throw new Error('Undo not saved');
+      },
+      () => '無法復原，這個動作可能已經開始做了',
+    );
   }
 
   function edit(

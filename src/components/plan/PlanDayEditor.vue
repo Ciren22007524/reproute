@@ -53,33 +53,19 @@
         @drop="(fromId) => emit('move-exercise', fromId, item.id)"
       />
       <div v-if="!day.exercises.length" class="text-grey-7 q-mb-sm">尚未加入動作。</div>
-      <q-select
-        v-model="selected"
-        outlined
-        use-input
-        clearable
-        emit-value
-        map-options
-        label="選擇動作（可搜尋）"
-        :options="options"
-        :disable="busy"
-        @filter="filter"
-      />
-      <q-btn
-        label="加入動作"
-        icon="add"
-        color="primary"
-        class="tap-target q-mt-sm"
-        :disable="busy || !selected"
-        @click="add"
+      <ExerciseSelect
+        :catalog="catalog"
+        label="加入動作（可搜尋名稱或肌群）"
+        :busy="busy"
+        @select="(id) => emit('add-exercise', id)"
       />
     </q-card-section>
   </q-card>
 </template>
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue';
 import type { Exercise } from '@/types/exercise';
 import type { PlanDay } from '@/types/plan';
+import ExerciseSelect from '@/components/exercise/ExerciseSelect.vue';
 import PlanExerciseRow from './PlanExerciseRow.vue';
 const props = defineProps<{
   /** 此訓練日與動作。 */
@@ -117,26 +103,6 @@ const emit = defineEmits<{
   /** 將動作移動到另一列位置。 */
   'move-exercise': [fromId: string, toId: string];
 }>();
-const selected = ref<string | null>(null);
-const allOptions = props.catalog
-  .filter((item) => !item.archived)
-  .map((item) => ({
-    label: item.name,
-    value: item.id,
-    search: `${item.name} ${item.nameEn}`.toLowerCase(),
-  }));
-const options = shallowRef(allOptions);
-function filter(value: string, update: (fn: () => void) => void) {
-  update(() => {
-    options.value = allOptions.filter((item) => item.search.includes(value.trim().toLowerCase()));
-  });
-}
-function add() {
-  if (selected.value) {
-    emit('add-exercise', selected.value);
-    selected.value = null;
-  }
-}
 function move(index: number, offset: number) {
   const from = props.day.exercises[index];
   const to = props.day.exercises[index + offset];
