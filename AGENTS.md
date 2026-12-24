@@ -38,7 +38,7 @@ pnpm dev            # 前端開發伺服器（PWA 模式，port 9200）
 pnpm typecheck      # 前端 + Worker
 pnpm lint:check
 pnpm format:check
-pnpm test           # 單元測試（Vitest，目前是 Worker）
+pnpm test           # 單元測試（Vitest：Worker、前端純函式、資料存取）
 pnpm build          # 打包到 dist/pwa
 pnpm worker:dev     # 打包後用 Wrangler 跑前端 + /api（port 8787）
 ```
@@ -99,6 +99,7 @@ push 前 typecheck、lint、format、test、build 都要通過。改到畫面時
 **測試**
 
 - Vitest，測試檔放在原始碼旁邊（`*.test.ts`）
+- `src/db/` 的測試用 `fake-indexeddb` 模擬瀏覽器資料庫，共用 `src/db/test-helpers.ts`；改到刪除、復原、版本比對時要補測試
 - Worker 的測試用 `createApp()` 注入本機金鑰（見 `worker/auth/auth.test.ts`），不打真的網路
 - `describe` 依端點或功能分組；`it` 用中文描述情境與預期結果，例如 `it('沒有 token 時回 401', ...)`
 
