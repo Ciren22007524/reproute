@@ -16,6 +16,11 @@ export function ownedCount(inventory: GymInventory): number {
   return Object.values(inventory).filter((item) => item.count > 0).length;
 }
 
+/** 排課與替換用的器材清單；還沒清點過時回傳 undefined（不限制器材），不當成什麼都沒有 */
+export function knownInventory(inventory: GymInventory | undefined): GymInventory | undefined {
+  return inventory && ownedCount(inventory) > 0 ? inventory : undefined;
+}
+
 /**
  * 設定某項器材的數量，回傳新的 inventory。
  * 數量 ≤ 0 時整筆移除，避免存一堆 count: 0 的資料。

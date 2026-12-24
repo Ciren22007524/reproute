@@ -41,6 +41,8 @@ import { ref } from 'vue';
 import type { Gym } from '@/types/domain';
 import type { PlanGoal } from '@/utils/autoPlan';
 const open = defineModel<boolean>({ required: true });
+/** 選取的廠區，開啟前由呼叫端預選。 */
+const gymId = defineModel<string | null>('gymId', { required: true });
 defineProps<{
   /** 可用廠區。 */
   gyms: readonly Gym[];
@@ -51,7 +53,6 @@ const emit = defineEmits<{
   /** 依選擇生成課表。 */
   generate: [gymId: string, days: number, goal: PlanGoal];
 }>();
-const gymId = ref<string | null>(null);
 const days = ref(3);
 const goal = ref<PlanGoal>('general');
 const goals = [

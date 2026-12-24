@@ -31,6 +31,7 @@ import type { Exercise } from '@/types/exercise';
 import { appendQuickExercise } from '@/utils/quickWorkouts';
 import { defaultPlan } from '@/utils/planRotation';
 import { defaultGym } from '@/utils/defaultGym';
+import { knownInventory } from '@/utils/inventory';
 import { prefillWeights } from '@/utils/trainingInsights';
 import { useBackupReminder } from './useBackupReminder';
 import { useScreenWakeLock } from './useScreenWakeLock';
@@ -99,9 +100,9 @@ export function useWorkout() {
   );
   const dirty = computed(() => !!workout.value && JSON.stringify(workout.value) !== snapshot.value);
   const summary = computed(() => (workout.value ? workoutSummary(workout.value) : null));
-  /** 開始時選的廠區器材；沒選或廠區已刪除時為 undefined。 */
-  const inventory = computed(
-    () => gyms.value.find((gym) => gym.id === workout.value?.gymId)?.inventory,
+  /** 開始時選的廠區器材；沒選、還沒清點或廠區已刪除時為 undefined。 */
+  const inventory = computed(() =>
+    knownInventory(gyms.value.find((gym) => gym.id === workout.value?.gymId)?.inventory),
   );
   /** 輸入有誤或還不能操作時的提示；用通知顯示，捲到頁面下方也看得到。 */
   function warn(message: string) {

@@ -3,6 +3,7 @@ import type { GymInventory } from '../types/domain';
 import type { Exercise } from '../types/exercise';
 import type { PlanDay } from '../types/plan';
 import { availableAlternatives, canPerform } from './exercises';
+import { knownInventory } from './inventory';
 
 /** 每個無法按原課表執行的動作及對應替代。 */
 export interface GymAdjustment {
@@ -20,6 +21,7 @@ export function gymAdjustments(
   catalog: ReadonlyMap<string, Exercise>,
   inventory: GymInventory,
 ): GymAdjustment[] {
+  if (!knownInventory(inventory)) return [];
   const exercises = [...catalog.values()];
   return day.exercises.flatMap((row) => {
     const original = catalog.get(row.exerciseId);

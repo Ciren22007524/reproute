@@ -14,7 +14,7 @@ describe('跨廠區訓練', () => {
     const duplicate = newPlanExercise('dumbbell-bench-press');
     const plank = newPlanExercise('plank');
     day.exercises = [bench, curl, duplicate, plank];
-    const adjustments = gymAdjustments(day, exerciseById, {});
+    const adjustments = gymAdjustments(day, exerciseById, { treadmill: { count: 1 } });
     expect(adjustments.map(({ rowId, replacement }) => [rowId, replacement?.id])).toEqual([
       [bench.id, 'push-up'],
       [curl.id, undefined],
@@ -30,6 +30,13 @@ describe('跨廠區訓練', () => {
     expect(result.exercises[0]?.replacedFrom?.exerciseId).toBe(bench.exerciseId);
     expect(result.exercises[0]?.sets).toHaveLength(bench.sets);
     expect(day.exercises[0]?.exerciseId).toBe('dumbbell-bench-press');
+  });
+
+  it('廠區還沒清點過時不替換，也不當成器材不足', () => {
+    const day = newPlan('新廠區', 'single').days[0]!;
+    day.exercises = [newPlanExercise('dumbbell-bench-press')];
+    expect(gymAdjustments(day, exerciseById, {})).toEqual([]);
+    expect(gymAdjustments(day, exerciseById, { dumbbell: { count: 0 } })).toEqual([]);
   });
 
   it('器材可用時保留原動作', () => {
