@@ -10,7 +10,7 @@
     <q-spinner v-if="loading" aria-label="載入訓練中" />
     <template v-else-if="workout">
       <WorkoutSummary :workout="workout" />
-      <div class="q-mb-sm">{{ dirty ? '尚有未儲存修改' : '進度已儲存，可稍後接續' }}</div>
+      <div class="q-mb-sm">{{ dirty ? '尚未儲存' : '已自動儲存，可稍後接續' }}</div>
       <RestBar
         v-if="restSeconds > 0 && !error"
         :seconds="restSeconds"
@@ -44,11 +44,11 @@
       />
       <div class="q-gutter-sm q-mb-lg">
         <q-btn
-          label="儲存進度"
+          v-if="error && !conflict"
+          label="重試儲存"
           color="primary"
           class="tap-target"
           :loading="busy"
-          :disable="!dirty || conflict"
           @click="persist(false)"
         />
         <q-btn
