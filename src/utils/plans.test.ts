@@ -4,6 +4,7 @@ import {
   insertPlanDay,
   insertPlanExercise,
   moveItem,
+  defaultPlanName,
   newPlan,
   newPlanDay,
   newPlanExercise,
@@ -29,6 +30,13 @@ describe('課表結構與驗證', () => {
     expect(single.id).not.toBe(multi.id);
     expect(single.days[0]?.id).not.toBe(multi.days[0]?.id);
   });
+  it('預設名稱避開已有的課表，補上空出來的編號', () => {
+    const named = (...names: string[]) => names.map((name) => newPlan(name, 'single'));
+    expect(defaultPlanName([])).toBe('我的課表');
+    expect(defaultPlanName(named('我的課表'))).toBe('我的課表 2');
+    expect(defaultPlanName(named('我的課表', '我的課表 3'))).toBe('我的課表 2');
+  });
+
   it('不允許空名稱與沒有動作的草稿被儲存', () => {
     expect(planError(newPlan('', 'single'))).toBeDefined();
     expect(planError(newPlan('空白', 'multi'))).toBeDefined();

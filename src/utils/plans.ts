@@ -21,6 +21,14 @@ export function newPlan(name: string, mode: PlanMode): TrainingPlan {
   };
 }
 
+/** 新課表的預設名稱：「我的課表」，已有同名時加上編號。 */
+export function defaultPlanName(plans: readonly TrainingPlan[]): string {
+  const used = new Set(plans.map((plan) => plan.name));
+  let name = '我的課表';
+  for (let number = 2; used.has(name); number++) name = `我的課表 ${number}`;
+  return name;
+}
+
 /** 加入動作時為該列產生獨立 id。 */
 export function newPlanExercise(
   exerciseId: string,

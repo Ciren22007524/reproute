@@ -5,9 +5,10 @@ import { useQuasar } from 'quasar';
 import { useDeleteNotice } from '@/composables/useDeleteNotice';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
-import { getPlan, PlanConflictError, savePlan } from '@/db/plans';
+import { getPlan, listPlans, PlanConflictError, savePlan } from '@/db/plans';
 import type { PlanDay, PlanExercise, TrainingPlan } from '@/types/plan';
 import {
+  defaultPlanName,
   insertPlanDay,
   insertPlanExercise,
   moveItem,
@@ -49,7 +50,11 @@ export function usePlanEditor(id: () => string) {
     try {
       const value =
         id() === 'new'
-          ? newPlan('', route.query.mode === 'multi' ? 'multi' : 'single')
+          ? newPlan(
+              // 讀不到清單時仍可建立，最多是同名
+              defaultPlanName(await listPlans().catch(() => [])),
+              route.query.mode === 'multi' ? 'multi' : 'single',
+            )
           : await getPlan(id());
       const items = await listExercises();
       if (version !== loadVersion) return;
