@@ -12,16 +12,22 @@ import { listGyms } from '@/db/gyms';
 import { exercises } from '@/data/exercises';
 import type { Gym } from '@/types/domain';
 import { filterExercises } from '@/utils/exercises';
+import { knownInventory } from '@/utils/inventory';
+import { useDeleteNotice } from './useDeleteNotice';
 
 /** 提供搜尋、動作模式與廠區器材篩選。 */
 export function useExerciseCatalog() {
+  const { notifyUndoable } = useDeleteNotice();
   const keyword = ref<string | null>('');
   const pattern = ref<string | null>(null);
   const gymId = ref<string | null>(null);
   const gyms = shallowRef<Gym[]>([]);
   const loading = ref(true);
   const error = ref('');
-  const inventory = computed(() => gyms.value.find((gym) => gym.id === gymId.value)?.inventory);
+  const selectedGym = computed(() => gyms.value.find((gym) => gym.id === gymId.value));
+  const inventory = computed(() => knownInventory(selectedGym.value?.inventory));
+  /** 選了還沒清點的廠區：列出所有動作，並說明原因。 */
+  const uncounted = computed(() => !!selectedGym.value && !inventory.value);
   const catalog = shallowRef(exercises);
   const patterns = exercisePatterns;
   const creating = ref(false);
@@ -60,7 +66,11 @@ export function useExerciseCatalog() {
     if (saving.value) return;
     saving.value = true;
     try {
-      await setCustomExerciseArchived(item, !item.archived);
+      const updated = await setCustomExerciseArchived(item, !item.archived);
+      notifyUndoable(`已${updated.archived ? '封存' : '恢復'}「${item.name}」`, async () => {
+        await setCustomExerciseArchived(updated, !updated.archived);
+        await reload();
+      });
       await reload();
     } catch (cause) {
       if (cause instanceof ExerciseConflictError) {
@@ -114,6 +124,7 @@ export function useExerciseCatalog() {
     gymOptions,
     results,
     inventory,
+    uncounted,
     loading,
     error,
     reload,

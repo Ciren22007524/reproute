@@ -42,6 +42,7 @@
     <div v-if="!loading && !error && !gyms.length" class="q-mb-sm">
       尚未建立廠區。可先瀏覽所有動作，或到「廠區」清點器材後再篩選。
     </div>
+    <div v-if="uncounted" class="q-mb-sm">這個廠區還沒清點器材，先列出所有動作。</div>
     <q-toggle v-model="showArchived" label="顯示已封存動作" class="q-mb-sm" />
     <div class="text-caption q-mb-sm">
       {{ results.length }} 個動作；器材相容不代表重量或身體狀況適合，請依自身能力選擇。
@@ -88,6 +89,7 @@ const {
   gymOptions,
   results,
   inventory,
+  uncounted,
   loading,
   error,
   reload,
