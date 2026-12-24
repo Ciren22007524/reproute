@@ -14,10 +14,11 @@
       <RestBar
         v-if="restSeconds > 0 && !error"
         :seconds="restSeconds"
-        :next="nextSet"
+        :next="nextSetText(nextSet)"
         @stop="stopRest"
       />
       <WorkoutExercises
+        :next-set-id="nextSet?.set.id"
         :suggestions="suggestions"
         :plate-row-ids="plateRowIds"
         :warmups="warmups"
@@ -154,6 +155,7 @@ import WorkoutSummary from '@/components/workout/WorkoutSummary.vue';
 import WorkoutExercises from '@/components/workout/WorkoutExercises.vue';
 import { useEquipmentBusy } from '@/composables/useEquipmentBusy';
 import { useWorkout } from '@/composables/useWorkout';
+import { nextSetText } from '@/utils/restTime';
 const {
   planId,
   dayId,
