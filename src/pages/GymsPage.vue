@@ -6,7 +6,7 @@
   <q-page padding>
     <GymImport @imported="reload" />
     <q-list v-if="gyms.length" bordered separator class="rounded-borders">
-      <GymListItem v-for="gym in gyms" :key="gym.id" :gym="gym" @delete="confirmDelete" />
+      <GymListItem v-for="gym in gyms" :key="gym.id" :gym="gym" @delete="remove" />
     </q-list>
 
     <EmptyState
@@ -28,5 +28,5 @@ import GymListItem from '@/components/gym/GymListItem.vue';
 import GymImport from '@/components/gym/GymImport.vue';
 import { useGymList } from '@/composables/useGymList';
 
-const { gyms, addGym, confirmDelete, reload } = useGymList();
+const { gyms, addGym, remove, reload } = useGymList();
 </script>

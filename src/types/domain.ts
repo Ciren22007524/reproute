@@ -54,4 +54,6 @@ export interface Gym {
   createdAt: number;
   /** 最後修改時間（毫秒 timestamp）；清單排序與之後的同步都靠它 */
   updatedAt: number;
+  /** 軟刪除時間；有值時視為不存在，只供復原與之後的同步使用 */
+  deletedAt?: number;
 }

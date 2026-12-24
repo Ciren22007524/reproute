@@ -11,7 +11,7 @@ export function exportBackup(): Promise<AppBackup> {
     format: 'reproute-backup',
     version: 1,
     exportedAt: Date.now(),
-    gyms: await db.gyms.toArray(),
+    gyms: await db.gyms.filter((item) => !item.deletedAt).toArray(),
     customExercises: await db.customExercises.toArray(),
     plans: await db.plans.filter((item) => !item.deletedAt).toArray(),
     workouts: await db.workouts

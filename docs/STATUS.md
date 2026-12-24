@@ -35,7 +35,7 @@
 | 組間休息（依動作自動決定秒數）、訓練趨勢、占用時段、熱量估算  | `docs/training-tools.md`              |
 | 槓鈴槓片計算、熱身組建議                                      | `docs/training-tools.md`              |
 | 本週摘要與連續訓練週數                                        | `docs/workouts.md`                    |
-| 刪除紀錄、課表，結束或放棄訓練後可復原                        | `docs/workouts.md`、`docs/plans.md`   |
+| 刪除紀錄、課表、廠區，結束或放棄訓練後可復原                  | `docs/workouts.md`、`docs/plans.md`   |
 | 完整備份：下載、Google Drive、自家雲端；超過 7 天沒備份時提醒 | `docs/backup.md`                      |
 | 新版部署後提示重新整理、舊程式檔失效時自動重新載入            | README「更新到新版」                  |
 | 自家雲端登入（auth-service OIDC）                             | README「自家雲端登入」                |
