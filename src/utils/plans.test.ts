@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   insertPlanDay,
+  insertPlanExercise,
   moveItem,
   newPlan,
   newPlanDay,
@@ -113,6 +114,22 @@ describe('課表不可變編輯', () => {
     const restored = insertPlanDay(plan, day, 5);
     expect(restored.days).toEqual([...plan.days, day]);
     expect(insertPlanDay(restored, day, 0)).toBe(restored);
+  });
+  it('移除的動作放回原位，保留組數與其他列的修改，不改到原課表', () => {
+    const plan = validPlan();
+    const day = plan.days[0]!;
+    const kept = { ...newPlanExercise('goblet-squat'), sets: 5 };
+    const item = { ...newPlanExercise('push-up'), sets: 4, target: 9 };
+    const removed = { ...plan, days: [{ ...day, exercises: [...day.exercises, kept] }] };
+    const restored = insertPlanExercise(removed, day.id, item, 1);
+    expect(restored.days[0]?.exercises).toEqual([day.exercises[0], item, kept]);
+    expect(removed.days[0]?.exercises).toHaveLength(2);
+  });
+  it('訓練日已不在或動作已存在時，維持原課表', () => {
+    const plan = validPlan();
+    const day = plan.days[0]!;
+    expect(insertPlanExercise(plan, 'missing', newPlanExercise('push-up'), 0)).toBe(plan);
+    expect(insertPlanExercise(plan, day.id, day.exercises[0]!, 0)).toBe(plan);
   });
   it('僅更新指定日，不修改原課表或其他訓練日', () => {
     const plan = newPlan('推拉', 'multi');

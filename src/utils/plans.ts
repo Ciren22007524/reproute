@@ -65,6 +65,20 @@ export function insertPlanDay(plan: TrainingPlan, day: PlanDay, index: number): 
   return { ...plan, days };
 }
 
+/** 把剛移除的動作放回該訓練日原本的位置；訓練日已不在或動作已存在時維持原課表。 */
+export function insertPlanExercise(
+  plan: TrainingPlan,
+  dayId: string,
+  item: PlanExercise,
+  index: number,
+): TrainingPlan {
+  const day = plan.days.find((value) => value.id === dayId);
+  if (!day || day.exercises.some((value) => value.id === item.id)) return plan;
+  const exercises = [...day.exercises];
+  exercises.splice(index, 0, item);
+  return updatePlanDay(plan, dayId, (value) => ({ ...value, exercises }));
+}
+
 /** 儲存前驗證全部資料；空白草稿可以編輯，但不可儲存。 */
 export function planError(
   plan: TrainingPlan,
