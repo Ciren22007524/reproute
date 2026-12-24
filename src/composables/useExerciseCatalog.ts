@@ -12,6 +12,7 @@ import { listGyms } from '@/db/gyms';
 import { exercises } from '@/data/exercises';
 import type { Gym } from '@/types/domain';
 import { filterExercises } from '@/utils/exercises';
+import { knownInventory } from '@/utils/inventory';
 
 /** 提供搜尋、動作模式與廠區器材篩選。 */
 export function useExerciseCatalog() {
@@ -21,7 +22,10 @@ export function useExerciseCatalog() {
   const gyms = shallowRef<Gym[]>([]);
   const loading = ref(true);
   const error = ref('');
-  const inventory = computed(() => gyms.value.find((gym) => gym.id === gymId.value)?.inventory);
+  const selectedGym = computed(() => gyms.value.find((gym) => gym.id === gymId.value));
+  const inventory = computed(() => knownInventory(selectedGym.value?.inventory));
+  /** 選了還沒清點的廠區：列出所有動作，並說明原因。 */
+  const uncounted = computed(() => !!selectedGym.value && !inventory.value);
   const catalog = shallowRef(exercises);
   const patterns = exercisePatterns;
   const creating = ref(false);
@@ -114,6 +118,7 @@ export function useExerciseCatalog() {
     gymOptions,
     results,
     inventory,
+    uncounted,
     loading,
     error,
     reload,
