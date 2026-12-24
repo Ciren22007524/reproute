@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { useDeleteNotice } from '@/composables/useDeleteNotice';
 import { listExercises } from '@/db/exercises';
 import type { Exercise } from '@/types/exercise';
 import { getPlan, PlanConflictError, savePlan } from '@/db/plans';
 import type { PlanDay, PlanExercise, TrainingPlan } from '@/types/plan';
 import {
+  insertPlanDay,
   moveItem,
   newPlan,
   newPlanDay,
@@ -18,6 +20,9 @@ import {
 /** 依路由 id 載入草稿；new 代表尚未寫入資料庫的新課表。 */
 export function usePlanEditor(id: () => string) {
   const $q = useQuasar();
+  const { notifyUndoable } = useDeleteNotice();
+  /** 復原只對這份草稿有效，離開頁面時要一併關閉通知。 */
+  const undoNotices: (() => void)[] = [];
   const router = useRouter();
   const route = useRoute();
   const plan = shallowRef<TrainingPlan | null>(null);
@@ -91,15 +96,26 @@ export function usePlanEditor(id: () => string) {
     );
   }
   function removeDay(dayId: string) {
-    if (!plan.value || plan.value.mode !== 'multi' || plan.value.days.length <= 1) return;
-    $q.dialog({
-      title: '刪除訓練日',
-      message: '確定移除此訓練日與其中的動作嗎？儲存後才會更新課表。',
-      cancel: true,
-      ok: { label: '移除', color: 'negative' },
-    }).onOk(() =>
-      change((value) => ({ ...value, days: value.days.filter((day) => day.id !== dayId) })),
+    if (!plan.value || saving.value) return;
+    const { id: planId, mode, days } = plan.value;
+    const index = days.findIndex((item) => item.id === dayId);
+    const day = days[index];
+    if (mode !== 'multi' || days.length <= 1 || !day) return;
+    change((value) => ({ ...value, days: value.days.filter((item) => item.id !== dayId) }));
+    undoNotices.push(
+      notifyUndoable(`已移除「${day.name.trim() || '未命名訓練日'}」，儲存後才會更新課表`, () =>
+        restoreDay(planId, day, index),
+      ),
     );
+  }
+  /** 放回草稿；儲存中、已換成別份課表或已重新載入回來時拒絕，避免誤報已復原。 */
+  function restoreDay(planId: string, day: PlanDay, index: number): Promise<void> {
+    const current = plan.value;
+    if (saving.value || current?.id !== planId) return Promise.reject(new Error('Stale undo'));
+    const next = insertPlanDay(current, day, index);
+    if (next === current) return Promise.reject(new Error('Stale undo'));
+    change(() => next);
+    return Promise.resolve();
   }
   function moveDay(index: number, offset: number) {
     change((value) => ({ ...value, days: moveItem(value.days, index, index + offset) }));
@@ -194,6 +210,7 @@ export function usePlanEditor(id: () => string) {
   onMounted(() => window.addEventListener('beforeunload', beforeUnload));
   onBeforeUnmount(() => {
     loadVersion++;
+    undoNotices.forEach((dismiss) => dismiss());
     window.removeEventListener('beforeunload', beforeUnload);
   });
   return {
