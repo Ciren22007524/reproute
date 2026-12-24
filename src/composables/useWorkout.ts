@@ -161,6 +161,15 @@ export function useWorkout() {
     dayId.value = rotation.value?.day?.id ?? null;
   });
 
+  /** 輸入有誤或還不能操作時的提示；用通知顯示，捲到頁面下方也看得到。 */
+  function warn(message: string) {
+    $q.notify({ type: 'negative', message });
+  }
+  // 儲存失敗等訊息留在頁面最上方供重新載入；訓練中多半捲在下面，另外跳通知
+  watch(error, (message) => {
+    if (message && workout.value) warn(message);
+  });
+
   function accept(value: Workout | null) {
     workout.value = value;
     snapshot.value = value ? JSON.stringify(value) : '';
@@ -297,7 +306,7 @@ export function useWorkout() {
     if (!current || !exercise || exercise.archived || busy.value || conflict.value) return;
     const next = appendQuickExercise(current, exercise, catalogById.value);
     if (!next) {
-      error.value = '每堂最多 500 組，無法再加入動作。';
+      warn('每堂最多 500 組，無法再加入動作。');
       return;
     }
     await apply(prefillWeights(next, history.value));
@@ -332,8 +341,12 @@ export function useWorkout() {
   /** 儲存成功回傳 true；quiet 時由呼叫端自行通知。 */
   async function persist(finish = false, quiet = false): Promise<boolean> {
     if (!workout.value || busy.value || conflict.value) return false;
-    error.value = workoutError(workout.value) ?? '';
-    if (error.value) return false;
+    const invalid = workoutError(workout.value);
+    if (invalid) {
+      warn(invalid);
+      return false;
+    }
+    error.value = '';
     busy.value = true;
     try {
       const saved = await saveWorkout(workout.value, workout.value.updatedAt, finish);
@@ -388,8 +401,11 @@ export function useWorkout() {
       setId,
       set.completed ? { completed: false } : { ...completionValues(row, set), completed: true },
     );
-    error.value = workoutError(next) ?? '';
-    if (error.value) return;
+    const invalid = workoutError(next);
+    if (invalid) {
+      warn(invalid);
+      return;
+    }
     workout.value = next;
     lastRowId.value = row.id;
     // 按鈕變色與休息倒數已能看出存好了，不再跳通知蓋住下一組的按鈕
@@ -401,7 +417,7 @@ export function useWorkout() {
   /** 至少完成一組就直接結束並保存，不先跳確認。 */
   function finish() {
     if (!summary.value?.completed) {
-      error.value = '至少完成一組後才能結束訓練。';
+      warn('至少完成一組後才能結束訓練。');
       return;
     }
     void persist(true);
