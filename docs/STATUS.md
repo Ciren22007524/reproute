@@ -34,6 +34,7 @@
 | 訓練中一鍵完成本組、輸入自動儲存、自動捲到下一組、做完的動作自動收合                   | `docs/workouts.md`                    |
 | 選了動作就加入或開練，可搜尋肌群，只列廠區做得到的                                     | `docs/workouts.md`                    |
 | 修正已完成紀錄中打錯的重量、次數與 RIR／RPE                                            | `docs/workouts.md`                    |
+| 還沒有課表時，今日訓練一鍵加入 A／B／C 全身課表並開始                                  | `docs/workouts.md`                    |
 | 忘記按結束的訓練自動保存                                                               | `docs/workouts.md`                    |
 | 預選最近使用的廠區、改重量時帶到後面的組、RIR／RPE 有在記才顯示                        | `docs/workouts.md`                    |
 | 建議重量（依拿得到的級距）與自動帶入、停滯減量、變化式輪替                             | `docs/training-tools.md`              |
