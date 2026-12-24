@@ -1,4 +1,4 @@
-/** 預選廠區：最近用過的優先，沒清點或已刪除的不選。 */
+/** 預選廠區：最近用過的優先，已刪除的不選。 */
 import { describe, expect, it } from 'vitest';
 import type { Gym } from '../types/domain';
 import type { Workout } from '../types/workout';
@@ -36,8 +36,8 @@ describe('預選廠區', () => {
     expect(defaultGym([gym('a')], [])?.id).toBe('a');
     expect(defaultGym([gym('a'), gym('b')], [])).toBeUndefined();
   });
-  it('還沒清點器材的廠區不預選', () => {
-    expect(defaultGym([gym('a', 0)], [workout('a')])).toBeUndefined();
-    expect(defaultGym([gym('a', 0), gym('b')], [])).toBeUndefined();
+  it('還沒清點器材的廠區：練過就預選，沒練過不預選', () => {
+    expect(defaultGym([gym('a', 0), gym('b')], [workout('a'), workout('b')])?.id).toBe('a');
+    expect(defaultGym([gym('a', 0)], [])).toBeUndefined();
   });
 });
