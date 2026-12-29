@@ -39,7 +39,7 @@
 | 預選最近使用的廠區、改重量時帶到後面的組、RIR／RPE 有在記才顯示                        | `docs/workouts.md`                    |
 | 建議重量（依拿得到的級距）與自動帶入、停滯減量、變化式輪替                             | `docs/training-tools.md`              |
 | 組間休息（依動作自動決定秒數，切換分頁或重新整理不中斷）、訓練趨勢、占用時段、熱量估算 | `docs/training-tools.md`              |
-| 槓鈴槓片計算、熱身組建議                                                               | `docs/training-tools.md`              |
+| 動作要點提示、槓鈴槓片計算、熱身組建議                                                 | `docs/training-tools.md`              |
 | 本週摘要、各部位組數與連續訓練週數                                                     | `docs/workouts.md`                    |
 | 刪除紀錄、課表、訓練日、課表動作、廠區，結束或放棄訓練後可復原                         | `docs/workouts.md`、`docs/plans.md`   |
 | 完整備份：下載、Google Drive、自家雲端；超過 7 天沒備份時提醒                          | `docs/backup.md`                      |
