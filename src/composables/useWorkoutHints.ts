@@ -1,7 +1,8 @@
-/** 訓練中每個動作的提示：建議重量、熱身、槓片，以及要不要顯示 RIR／RPE。 */
+/** 訓練中每個動作的提示：要點、建議重量、熱身、槓片，以及要不要顯示 RIR／RPE。 */
 import { computed, type Ref } from 'vue';
 import type { Exercise } from '@/types/exercise';
 import type { Workout } from '@/types/workout';
+import { formCue } from '@/utils/formCues';
 import { usesBarbellPlates } from '@/utils/plates';
 import { weightSuggestion } from '@/utils/trainingInsights';
 import { warmupHint } from '@/utils/warmup';
@@ -21,6 +22,15 @@ export function useWorkoutHints(
           .filter((row) => usesBarbellPlates(catalogById.value.get(row.exerciseId)))
           .map((row) => row.id),
       ),
+  );
+  /** 每個動作一行的姿勢與節奏要點。 */
+  const cues = computed(() =>
+    Object.fromEntries(
+      (workout.value?.exercises ?? []).map((row) => [
+        row.id,
+        formCue(catalogById.value.get(row.exerciseId)),
+      ]),
+    ),
   );
   /** 槓鈴動作還沒開始做時，依第一組重量建議熱身。 */
   const warmups = computed(() =>
@@ -49,5 +59,5 @@ export function useWorkoutHints(
   const trackEffort = computed(() =>
     tracksEffort(workout.value ? [workout.value, ...history.value] : history.value),
   );
-  return { plateRowIds, warmups, suggestions, trackEffort };
+  return { plateRowIds, cues, warmups, suggestions, trackEffort };
 }

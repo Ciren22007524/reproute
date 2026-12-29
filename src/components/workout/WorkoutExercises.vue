@@ -20,6 +20,9 @@
       :disable="busy"
       @click="emit('occupied', exercise.id)"
     />
+    <q-item-label v-if="cues?.[exercise.id]" caption class="q-mb-sm">
+      {{ cues[exercise.id] }}
+    </q-item-label>
     <q-item-label v-if="suggestions?.[exercise.id]" caption class="q-mb-sm">
       {{ suggestions[exercise.id] }}
     </q-item-label>
@@ -96,6 +99,8 @@ const {
   nextSetId?: string | undefined;
   /** 可以回報器材被占用的動作列 id。 */
   reportable?: string[];
+  /** 每個動作列的姿勢與節奏要點，空字串或沒有時不顯示。 */
+  cues?: Record<string, string>;
   /** 每個動作列的重量建議。 */
   suggestions?: Record<string, string>;
   /** 可以沿用前一組的組別 id。 */
