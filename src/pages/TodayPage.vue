@@ -15,6 +15,7 @@
         v-if="restSeconds > 0 && !error"
         :seconds="restSeconds"
         :next="nextSetText(nextSet)"
+        :note="nextSet && lightHints[nextSet.row.id]"
         @stop="stopRest"
       />
       <WorkoutExercises
@@ -218,6 +219,7 @@ const {
   plateRowIds,
   cues,
   warmups,
+  lightHints,
   restSeconds,
   nextSet,
   stopRest,

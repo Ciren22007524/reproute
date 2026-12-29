@@ -4,7 +4,7 @@ import type { Exercise } from '@/types/exercise';
 import type { Workout } from '@/types/workout';
 import { formCue } from '@/utils/formCues';
 import { usesBarbellPlates } from '@/utils/plates';
-import { weightSuggestion } from '@/utils/trainingInsights';
+import { tooLightHint, weightSuggestion } from '@/utils/trainingInsights';
 import { warmupHint } from '@/utils/warmup';
 import { tracksEffort } from '@/utils/workouts';
 
@@ -40,6 +40,15 @@ export function useWorkoutHints(
         .map((row) => [row.id, warmupHint(row.sets[0]?.weightKg ?? null)]),
     ),
   );
+  /** 上一組太輕時的提醒，休息列與動作上方都會顯示。 */
+  const lightHints = computed(() =>
+    Object.fromEntries(
+      (workout.value?.exercises ?? []).map((row) => [
+        row.id,
+        tooLightHint(row, history.value, workout.value?.gymId ?? null),
+      ]),
+    ),
+  );
   const suggestions = computed(() =>
     Object.fromEntries(
       (workout.value?.exercises ?? []).map((row) => {
@@ -48,7 +57,8 @@ export function useWorkoutHints(
         return [
           row.id,
           loaded
-            ? weightSuggestion(row, history.value, workout.value?.gymId ?? null) ||
+            ? lightHints.value[row.id] ||
+              weightSuggestion(row, history.value, workout.value?.gymId ?? null) ||
               (row.targetUnit === 'reps' && !row.sets[0]?.completed ? '可先用輕重量試做一組' : '')
             : '',
         ];
@@ -59,5 +69,5 @@ export function useWorkoutHints(
   const trackEffort = computed(() =>
     tracksEffort(workout.value ? [workout.value, ...history.value] : history.value),
   );
-  return { plateRowIds, cues, warmups, suggestions, trackEffort };
+  return { plateRowIds, cues, warmups, lightHints, suggestions, trackEffort };
 }
