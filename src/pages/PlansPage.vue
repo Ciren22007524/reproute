@@ -26,6 +26,7 @@
         class="tap-target"
       />
     </div>
+    <TrainingPrinciples />
     <q-banner v-if="error" role="alert" class="q-mb-md">
       {{ error }}
       <template #action
@@ -73,6 +74,7 @@
 import AutoPlanDialog from '@/components/plan/AutoPlanDialog.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import PlanCreateDialog from '@/components/plan/PlanCreateDialog.vue';
+import TrainingPrinciples from '@/components/plan/TrainingPrinciples.vue';
 import { usePlanList } from '@/composables/usePlanList';
 const {
   plans,
