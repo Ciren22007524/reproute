@@ -22,6 +22,7 @@
         :next-set-id="nextSet?.set.id"
         :suggestions="suggestions"
         :plate-row-ids="plateRowIds"
+        :cues="cues"
         :warmups="warmups"
         :exercises="workout.exercises"
         :busy="busy || conflict"
@@ -215,6 +216,7 @@ const {
   catalogById,
   suggestions,
   plateRowIds,
+  cues,
   warmups,
   restSeconds,
   nextSet,
