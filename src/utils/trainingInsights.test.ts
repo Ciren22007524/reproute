@@ -63,6 +63,29 @@ describe('本機訓練工具', () => {
     expect(weightSuggestion(row, sessions, gym.id)).toContain('建議 17.5 kg');
   });
 
+  describe('全組做滿目標次數時依餘力決定重量', () => {
+    /** 連續幾堂都是 60 kg，全組做滿 10 次。 */
+    function suggest(sessions: number, effort: number, effortKind: 'rir' | 'rpe' = 'rir') {
+      const history = Array.from({ length: sessions }, fixture);
+      for (const set of history.flatMap((item) => item.exercises[0]!.sets))
+        Object.assign(set, { completed: true, actual: 10, weightKg: 60, effortKind, effort });
+      return loadSuggestion(fixture().exercises[0]!, history, gym.id).weightKg;
+    }
+
+    it('剩 1 至 3 次都是有效組：第一堂維持，連續兩堂加重', () => {
+      for (const rir of [1, 2, 3]) {
+        expect(suggest(1, rir)).toBe(60);
+        expect(suggest(2, rir)).toBe(62.5);
+      }
+      expect(suggest(2, 9, 'rpe')).toBe(62.5);
+    });
+
+    it('做到力竭：不加重，稍微調輕', () => {
+      expect(suggest(1, 0)).toBe(57.5);
+      expect(suggest(2, 0)).toBe(57.5);
+    });
+  });
+
   it('停滯提示須有同廠區的基準及三堂可比較的紀錄', () => {
     const points = [4, 3, 2, 1].map((date) => ({
       date,
