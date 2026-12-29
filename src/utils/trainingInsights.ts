@@ -102,7 +102,7 @@ export function loadSuggestion(
   const set = latest?.sets.find(loadedSet);
   if (!set || !latest) return none;
   const last = `上次 ${set.weightKg} kg × ${set.actual} 次`;
-  if (set.actual > 12 || row.target > 12) return { text: last, weightKg: set.weightKg };
+  if (row.target > 12) return { text: last, weightKg: set.weightKg };
 
   const step = weightStep(
     set.weightKg,
@@ -120,6 +120,8 @@ export function loadSuggestion(
       weightKg: increased,
     };
   }
+  // 超過 12 次的估算不準，達標與否照樣判斷，但不用估算調整重量
+  if (set.actual > 12) return { text: last, weightKg: set.weightKg };
   // 停滯時先減量一堂讓身體恢復，比繼續硬推同重量更容易再進步
   if (hasTrainingPlateau(trainingTrend(sameGym, row.exerciseId))) {
     const deload = floorWeight(set.weightKg * 0.9, step);
@@ -139,7 +141,12 @@ export function loadSuggestion(
       text: `${last}・建議 ${suggested} kg，依目標次數與約 2 次餘力調整`,
       weightKg: suggested,
     };
-  return { text: `${last}・建議維持重量，依器材調整`, weightKg: set.weightKg };
+  // 已經做到力竭的組沒有多做的空間
+  const spare = latest.sets.filter(loadedSet).every((item) => reserve(item) >= MIN_RESERVE);
+  return {
+    text: `${last}・建議維持 ${set.weightKg} kg${spare ? '，這次多做 1 下' : ''}`,
+    weightKg: set.weightKg,
+  };
 }
 
 /** 只要說明文字時使用，例如顯示在動作下方。 */

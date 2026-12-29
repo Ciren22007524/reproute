@@ -36,7 +36,7 @@ describe('本機訓練工具', () => {
     const prior = fixture();
     const row = prior.exercises[0]!;
     Object.assign(row.sets[0]!, { completed: true, actual: 10, weightKg: 20, effort: 4 });
-    expect(weightSuggestion(fixture().exercises[0]!, [prior], gym.id)).toContain('建議維持重量');
+    expect(weightSuggestion(fixture().exercises[0]!, [prior], gym.id)).toContain('建議維持 20 kg');
     expect(weightSuggestion({ ...row, exerciseId: 'push-up' }, [prior], gym.id)).toBe('');
     expect(trainingTrend([prior], row.exerciseId)[0]).toMatchObject({ weight: 20, reps: 10 });
   });
@@ -58,19 +58,25 @@ describe('本機訓練工具', () => {
     expect(weightSuggestion(row, sessions, gym.id)).toContain('建議加至 22.5 kg');
     expect(weightSuggestion(row, sessions, 'other')).toBe('');
     sessions[1]!.exercises[0]!.sets[1]!.completed = false;
-    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議維持重量');
+    expect(weightSuggestion(row, sessions, gym.id)).toContain('建議維持 20 kg');
     sessions[0]!.exercises[0]!.sets[0]!.actual = 7;
     expect(weightSuggestion(row, sessions, gym.id)).toContain('建議 17.5 kg');
   });
 
   describe('全組做滿目標次數時依餘力決定重量', () => {
-    /** 連續幾堂都是 60 kg，全組做滿 10 次。 */
-    function suggest(sessions: number, effort: number, effortKind: 'rir' | 'rpe' = 'rir') {
+    /** 連續幾堂都是 60 kg，全組做滿指定次數（目標 10 次）。 */
+    function suggestion(
+      sessions: number,
+      effort: number | null,
+      effortKind: 'rir' | 'rpe' = 'rir',
+      actual = 10,
+    ) {
       const history = Array.from({ length: sessions }, fixture);
       for (const set of history.flatMap((item) => item.exercises[0]!.sets))
-        Object.assign(set, { completed: true, actual: 10, weightKg: 60, effortKind, effort });
-      return loadSuggestion(fixture().exercises[0]!, history, gym.id).weightKg;
+        Object.assign(set, { completed: true, actual, weightKg: 60, effortKind, effort });
+      return loadSuggestion(fixture().exercises[0]!, history, gym.id);
     }
+    const suggest = (...args: Parameters<typeof suggestion>) => suggestion(...args).weightKg;
 
     it('剩 1 至 3 次都是有效組：第一堂維持，連續兩堂加重', () => {
       for (const rir of [1, 2, 3]) {
@@ -78,6 +84,24 @@ describe('本機訓練工具', () => {
         expect(suggest(2, rir)).toBe(62.5);
       }
       expect(suggest(2, 9, 'rpe')).toBe(62.5);
+    });
+
+    it('維持重量時提示多做 1 下', () => {
+      expect(suggestion(1, 1).text).toBe('上次 60 kg × 10 次・建議維持 60 kg，這次多做 1 下');
+      expect(suggestion(1, null).text).toContain('這次多做 1 下');
+    });
+
+    it('照提示多做到超過 12 次，連續兩堂一樣加重', () => {
+      expect(suggest(1, 1, 'rir', 13)).toBe(60);
+      expect(suggest(2, 1, 'rir', 13)).toBe(62.5);
+    });
+
+    it('做到力竭但重量維持時，不要求再多做', () => {
+      const prior = fixture();
+      for (const set of prior.exercises[0]!.sets)
+        Object.assign(set, { completed: true, actual: 10, weightKg: 20, effort: 0 });
+      const { text } = loadSuggestion(fixture().exercises[0]!, [prior], gym.id);
+      expect(text).toBe('上次 20 kg × 10 次・建議維持 20 kg');
     });
 
     it('做到力竭：不加重，稍微調輕', () => {
