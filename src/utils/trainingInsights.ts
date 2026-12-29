@@ -57,14 +57,59 @@ function reserve(set: WorkoutSet): number {
   return set.effortKind === 'rir' ? set.effort : 10 - set.effort;
 }
 
+/** 還剩這麼多次以上時重量太輕，只算暖身。 */
+const TOO_LIGHT_RESERVE = 5;
+
+/** 有填強度而且明顯太輕；沒填的不猜。 */
+function tooLight(set: WorkoutSet): boolean {
+  return set.effort !== null && reserve(set) >= TOO_LIGHT_RESERVE;
+}
+
+/** 去掉太輕、之後又加重的組；那些組等於暖身，不代表工作重量。 */
+function workingSets(row: WorkoutExercise): WorkoutSet[] {
+  const heaviest = Math.max(...row.sets.filter(loadedSet).map((set) => set.weightKg));
+  return row.sets.filter((set) => !(loadedSet(set) && tooLight(set) && set.weightKg < heaviest));
+}
+
 function readyForIncrease(row: WorkoutExercise, target: number, weight: number): boolean {
-  return row.sets.every(
+  return workingSets(row).every(
     (set) =>
       loadedSet(set) &&
       set.weightKg === weight &&
       set.actual >= target &&
       reserve(set) >= MIN_RESERVE,
   );
+}
+
+/** 依同動作做過的重量推測級距。 */
+function stepFor(exerciseId: string, weight: number, workouts: readonly Workout[]): number {
+  return weightStep(
+    weight,
+    workouts.flatMap((workout) =>
+      workout.exercises
+        .filter((item) => item.exerciseId === exerciseId)
+        .flatMap((item) => item.sets.filter(loadedSet).map((set) => set.weightKg)),
+    ),
+  );
+}
+
+/**
+ * 訓練中的提醒：剛做完的一組達標且還剩很多次，而下一組沒有更重。
+ * 只提醒不改重量；沒填 RIR／RPE、已經加重或沒有下一組時回傳空字串。
+ */
+export function tooLightHint(
+  row: WorkoutExercise,
+  history: readonly Workout[],
+  gymId: string | null,
+): string {
+  if (row.targetUnit !== 'reps') return '';
+  const next = row.sets.find((set) => !set.completed);
+  const done = row.sets.filter((set) => set.completed).at(-1);
+  if (!next || !done || !loadedSet(done) || done.actual < row.target || !tooLight(done)) return '';
+  if (next.weightKg !== null && next.weightKg > done.weightKg) return '';
+  const sameGym = history.filter((workout) => workout.gymId === gymId);
+  const heavier = nextWeight(done.weightKg, stepFor(row.exerciseId, done.weightKg, sameGym));
+  return `還剩 ${reserve(done)} 次太輕了，下一組可加到 ${heavier} kg`;
 }
 
 /** 一個動作的重量建議：畫面顯示的說明，以及可以直接帶入各組的重量。 */
@@ -77,7 +122,7 @@ export interface LoadSuggestion {
 
 /**
  * 依同廠區、同動作的歷史建議重量：
- * 近兩堂同重量全組達標且有餘力時加重一級；最近三堂估算強度沒有進步時減量至約九成；
+ * 近兩堂同重量全組達標且有餘力時加重一級，上次每組都太輕時一堂就加；最近三堂估算強度沒有進步時減量至約九成；
  * 其他情況依上次表現估算維持或降低的重量。級距依做過的重量推測（見 weightStep.ts）。
  */
 export function loadSuggestion(
@@ -99,24 +144,25 @@ export function loadSuggestion(
     )
     .filter((item) => item !== undefined);
 
-  const set = latest?.sets.find(loadedSet);
+  const working = latest ? workingSets(latest) : [];
+  const set = working.find(loadedSet);
   if (!set || !latest) return none;
   const last = `上次 ${set.weightKg} kg × ${set.actual} 次`;
   if (row.target > 12) return { text: last, weightKg: set.weightKg };
 
-  const step = weightStep(
-    set.weightKg,
-    sameGym.flatMap((workout) =>
-      workout.exercises
-        .filter((item) => item.exerciseId === row.exerciseId)
-        .flatMap((item) => item.sets.filter(loadedSet).map((item) => item.weightKg)),
-    ),
-  );
+  const step = stepFor(row.exerciseId, set.weightKg, sameGym);
   const ready = readyForIncrease(latest, row.target, set.weightKg);
   if (previous && ready && readyForIncrease(previous, row.target, set.weightKg)) {
     const increased = nextWeight(set.weightKg, step);
     return {
       text: `${last}・建議加至 ${increased} kg（近兩堂全組達標）`,
+      weightKg: increased,
+    };
+  }
+  if (ready && working.every(tooLight)) {
+    const increased = nextWeight(set.weightKg, step);
+    return {
+      text: `${last}・太輕了，建議加至 ${increased} kg（每組都還剩 ${TOO_LIGHT_RESERVE} 次以上）`,
       weightKg: increased,
     };
   }
@@ -142,7 +188,7 @@ export function loadSuggestion(
       weightKg: suggested,
     };
   // 已經做到力竭的組沒有多做的空間
-  const spare = latest.sets.filter(loadedSet).every((item) => reserve(item) >= MIN_RESERVE);
+  const spare = working.filter(loadedSet).every((item) => reserve(item) >= MIN_RESERVE);
   return {
     text: `${last}・建議維持 ${set.weightKg} kg${spare ? '，這次多做 1 下' : ''}`,
     weightKg: set.weightKg,

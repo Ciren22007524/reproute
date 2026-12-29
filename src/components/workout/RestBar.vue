@@ -4,6 +4,7 @@
     <q-banner inline-actions class="full-width bg-blue-1 text-dark shadow-2">
       <div class="text-subtitle1">休息 {{ formatRest(seconds) }}</div>
       <div v-if="next" class="text-caption">下一組：{{ next }}</div>
+      <div v-if="note" class="text-caption text-weight-medium">{{ note }}</div>
       <template #action>
         <q-btn flat color="primary" class="tap-target" label="結束休息" @click="emit('stop')" />
       </template>
@@ -17,6 +18,8 @@ defineProps<{
   seconds: number;
   /** 下一組的說明；全部做完時為空字串。 */
   next: string;
+  /** 給下一組的提醒，例如上一組太輕；沒有時不顯示。 */
+  note?: string | undefined;
 }>();
 const emit = defineEmits<{
   /** 提前結束休息。 */

@@ -9,6 +9,7 @@ import { newPlan, newPlanExercise, planError } from './plans';
 import {
   hasTrainingPlateau,
   loadSuggestion,
+  tooLightHint,
   prefillWeights,
   trainingTrend,
   weightSuggestion,
@@ -107,6 +108,50 @@ describe('本機訓練工具', () => {
     it('做到力竭：不加重，稍微調輕', () => {
       expect(suggest(1, 0)).toBe(57.5);
       expect(suggest(2, 0)).toBe(57.5);
+    });
+  });
+
+  describe('重量太輕（還剩 5 次以上）', () => {
+    /** 依序填入各組的重量、次數與 RIR。 */
+    function session(...sets: [weightKg: number, actual: number | null, rir: number | null][]) {
+      const workout = fixture();
+      const row = workout.exercises[0]!;
+      sets.forEach(([weightKg, actual, effort], index) => {
+        const completed = actual !== null;
+        Object.assign(row.sets[index]!, { weightKg, actual, effort, completed });
+      });
+      return workout;
+    }
+    const hint = (workout: Workout) => tooLightHint(workout.exercises[0]!, [], gym.id);
+    const suggest = (...history: Workout[]) =>
+      loadSuggestion(fixture().exercises[0]!, history, gym.id);
+
+    it('做完一組還剩 5 次以上：提醒下一組加重', () => {
+      const text = '還剩 6 次太輕了，下一組可加到 62.5 kg';
+      expect(hint(session([60, 10, 6], [60, null, null]))).toBe(text);
+      expect(hint(session([60, 10, 5], [60, null, null]))).not.toBe('');
+    });
+
+    it('沒填、餘力 4 次以內、沒做滿、下一組已加重或全部做完時不提醒', () => {
+      expect(hint(session([60, 10, null], [60, null, null]))).toBe('');
+      expect(hint(session([60, 10, 4], [60, null, null]))).toBe('');
+      expect(hint(session([60, 8, 6], [60, null, null]))).toBe('');
+      expect(hint(session([60, 10, 6], [62.5, null, null]))).toBe('');
+      expect(hint(session([60, 10, 6], [60, 10, 6], [60, 10, 6]))).toBe('');
+    });
+
+    it('上次每組都太輕：一堂就加重；只有一組太輕時仍維持', () => {
+      expect(suggest(session([60, 10, 6], [60, 10, 5], [60, 10, 5]))).toMatchObject({
+        weightKg: 62.5,
+        text: expect.stringContaining('太輕了') as string,
+      });
+      expect(suggest(session([60, 10, 6], [60, 10, 3], [60, 10, 2])).weightKg).toBe(60);
+    });
+
+    it('中途加重後，下次以加重後的重量為準，不退回太輕的第一組', () => {
+      const raised = () => session([60, 10, 6], [62.5, 10, 3], [62.5, 10, 2]);
+      expect(suggest(raised()).weightKg).toBe(62.5);
+      expect(suggest(raised(), raised()).weightKg).toBe(65);
     });
   });
 
